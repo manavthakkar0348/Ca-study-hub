@@ -8,6 +8,17 @@ const SOURCES = [
   { url: "https://www.icai.org/category/bos-important-announcements", tag: "BoS (Students)" }
 ];
 
+// ---- Student-only filter -------------------------------------------------
+// Notices from the BoS (Students) page are always kept. Notices from the general
+// ICAI page are kept only if they look student/exam related AND are not office/admin items.
+const KEEP = /\b(exam|examination|examinations|result|results|mock test|mtp|rtp|revisionary|lvc|lvrc|virtual (class|classes|session|sessions)|live (virtual )?class|foundation|intermediate|final course|ca final|syllabus|scheme|registration|enrol|enroll|icitss|aicitss|orientation|articleship|articled|practical training|question paper|suggested answer|candidates|students?|bos|board of studies|study material|time ?table|admit card|attempt)\b/i;
+const DROP = /\b(land|property|tender|tenders|recruitment|vacancy|vacancies|nomination|nominations|award|awards|public notice|admeasuring|empanelment|observers|expression of interest|managing director|exposure draft|valuation standards|ibvsb|asb|contribution|quiz|utsav|branch|chapter|election|tenure|rfp|bid|bids)\b/i;
+
+function isForStudents(it) {
+  if (it.source === "BoS (Students)") return true;
+  return KEEP.test(it.title) && !DROP.test(it.title);
+}
+
 function decode(s) {
   return s
     .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"')
@@ -59,6 +70,10 @@ module.exports = async (req, res) => {
     if (r.status !== "fulfilled") { details.push(String(r.reason && r.reason.message || r.reason)); return; }
     r.value.forEach(it => { if (!seen.has(it.id)) { seen.add(it.id); items.push(it); } });
   });
+  const showAll = !!(req && req.query && (req.query.all === "1" || req.query.all === "true"));
+  const total = items.length;
+  const kept = showAll ? items : items.filter(isForStudents);
+  items.length = 0; kept.forEach(x => items.push(x));
   items.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 
   if (!items.length) {
@@ -66,6 +81,5 @@ module.exports = async (req, res) => {
     return res.status(502).json({ error: "Could not read icai.org right now", details });
   }
   res.setHeader("Cache-Control", "public, s-maxage=600, stale-while-revalidate=3600");
-  res.status(200).json({ items: items.slice(0, 25), fetchedAt: new Date().toISOString(), source: "icai.org" });
+  res.status(200).json({ items: items.slice(0, 25), fetchedAt: new Date().toISOString(), source: "icai.org", filtered: showAll ? 0 : total - items.length });
 };
-
