@@ -4718,6 +4718,7 @@ document.addEventListener("click", async e => {
   else if (act === "sharetrk") await trkShareCurrent(b.dataset.s);
   else if (act === "pastetrk") await trkSharePasted(b.dataset.s);
   else if (act === "dltrk") await trkDelete(b.dataset.id);
+  else if (act === "rmxch") trkRemoveExtra(b.dataset.s);
   else if (act === "addch") { const k = b.dataset.p, v = $("#nch-" + k).value.trim(); if (v) { const id = b.dataset.s + "-x" + Date.now().toString(36); S.ch[b.dataset.s].push({ id, name: v }); S.lec[id] = []; touch(); render(); } }
   else if (act === "addlec") { const t = $("#nlt").value.trim(); if (t) { S.lec[c].push({ t, m: +$("#nlm").value || 0, d: 0, dt: "", r: [0, 0, 0] }); touch(); render(); } }
   else if (act === "rmlec") { S.lec[c].pop(); touch(); render(); }
@@ -5138,6 +5139,7 @@ function trkLibHtml(k) {
   const key = "trk-" + k;
   return `<details style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px" ${OPENT.has(key) ? "open" : ""} ontoggle="TOP(this,'${key}')"><summary><strong>📚 Shared faculty trackers (${list.length})</strong></summary>
     <p class="note">Lecture lists shared by students. Tap <strong>Use</strong> to load one into your own tracker.</p>${items}
+    ${!ro && trkExtra(k).length ? `<div style="margin-top:10px"><button class="btn g" data-a="rmxch" data-s="${k}">🧹 Remove ${trkExtra(k).length} extra chapters I added</button></div>` : ""}
     ${ro ? "" : `<div style="margin-top:10px"><button class="btn" data-a="sharetrk" data-s="${k}">⬆ Share my current lectures${curFac(k) ? " for " + esc(curFac(k)) : ""}</button></div>
     <p class="note" style="margin-top:12px">Or paste a list, one lecture per line: <code>Chapter | Lecture title | Minutes</code> – or choose an Excel (.xlsx), .csv or .txt file.</p>
     <input type="text" id="trkf-${k}" placeholder="Faculty name (blank = ${esc(curFac(k) || "selected faculty")})" style="width:100%;margin-bottom:6px">
@@ -5166,6 +5168,7 @@ async function trkPublish(k, faculty, chapters, bad) {
   const total = chapters.reduce((n, c) => n + c.lectures.length, 0);
   if (!total) { toast("No lectures to share yet – add some lectures first.", "err"); return false; }
   if (total > 1500) { toast("Too many lectures (max 1500).", "err"); return false; }
+  if (chapters.length > 20 && total / chapters.length < 1.6 && !confirm("This list has " + chapters.length + " chapters with about 1 lecture each. That usually means the chapter names were read wrongly (for example lecture numbers used as chapter names). Share it anyway?")) return false;
   try {
     await DB.saveFacTracker({ sid: k, level: LV, faculty, chapters }, CURRENT_USER);
     await loadFacTrk();
@@ -5182,6 +5185,18 @@ async function trkSharePasted(k) {
   if (!p.n) { toast("Couldn't read any lectures. Use: Chapter | Lecture title | Minutes (one per line).", "err"); return; }
   if (await trkPublish(k, (fi && fi.value.trim()) || curFac(k), p.chapters, p.bad)) { const t2 = $("#trkp-" + k); if (t2) t2.value = ""; }
 }
+const trkExtra = k => facChs(k).filter(c => /-x[a-z0-9]+$/i.test(c.id));
+function trkRemoveExtra(k) {
+  const b = baseOf(k), ex = trkExtra(k);
+  if (!ex.length) return;
+  if (!confirm("Remove " + ex.length + " extra chapters that were added to this subject (and the lectures inside them)? The built-in chapters stay.")) return;
+  const ids = new Set(ex.map(c => c.id));
+  S.ch[b] = S.ch[b].filter(c => !ids.has(c.id));
+  ids.forEach(id => { delete S.lec[id]; if (S.chpart) delete S.chpart[id]; if (S.chrev) delete S.chrev[id]; if (S.topics) delete S.topics[id]; });
+  Object.values((S.fset || {})[k] || {}).forEach(snap => ids.forEach(id => { delete snap[id]; }));
+  touch(); render();
+  toast("✓ Removed " + ex.length + " extra chapters.");
+}
 function trkApply(id) {
   const t = FAC_TRK.find(x => x.id === id); if (!t || isReadOnlyLv()) return;
   const k = t.sid, fac = t.faculty;
@@ -5189,15 +5204,25 @@ function trkApply(id) {
   if (mine.some(a => a.length) && !confirm("You already have lectures saved for " + fac + ". Replace them with this shared tracker? (Your ticks on them will reset.)")) return;
   if (curFac(k) !== fac) switchFac(k, fac);
   const b = baseOf(k), have = facChs(k), used = new Set();
-  trkChs(t).forEach(tc => {
-    let c = have.find(x => !used.has(x.id) && trkNorm(x.name) === trkNorm(tc.name));
-    if (!c) { c = { id: b + "-x" + uid(), name: String(tc.name).slice(0, 120) }; S.ch[b].push(c); if (PARTS[b]) (S.chpart = S.chpart || {})[c.id] = k; }
-    used.add(c.id);
-    S.lec[c.id] = (tc.lectures || []).map(l => ({ t: String(l.t || "").slice(0, 140), m: +l.m || 0, d: 0, dt: "", r: [0, 0, 0] }));
+  const plan = trkChs(t).map(tc => { const c = trkMatch(have, used, tc.name); if (c) used.add(c.id); return { tc, c }; });
+  const miss = plan.filter(x => !x.c).length;
+  let other = null;
+  const mk = name => { const c = { id: b + "-x" + uid(), name: String(name).slice(0, 120) }; S.ch[b].push(c); if (PARTS[b]) (S.chpart = S.chpart || {})[c.id] = k; used.add(c.id); return c; };
+  plan.forEach(x => {
+    const lecs = (x.tc.lectures || []).map(l => ({ t: String(l.t || "").slice(0, 140), m: +l.m || 0, d: 0, dt: "", r: [0, 0, 0] }));
+    let c = x.c;
+    if (!c) {
+      if (miss > 8) {      // far too many unmatched chapters: keep them together instead of flooding the subject
+        if (!other) { other = mk("Other lectures – " + fac); S.lec[other.id] = []; }
+        S.lec[other.id] = S.lec[other.id].concat(lecs); return;
+      }
+      c = mk(x.tc.name);
+    }
+    S.lec[c.id] = lecs;
   });
   facChs(k).forEach(c => { if (!used.has(c.id)) S.lec[c.id] = []; });
   touch(); render();
-  toast("✓ Loaded " + fac + " – " + trkCount(t) + " lectures. Tick them off as you watch.");
+  toast("✓ Loaded " + fac + " – " + trkCount(t) + " lectures." + (miss > 8 ? " " + miss + " chapters didn't match yours, so they are together under 'Other lectures'." : " Tick them off as you watch."));
 }
 async function trkDelete(id) {
   if (!confirm("Delete this shared tracker for everyone?")) return;
@@ -5228,27 +5253,45 @@ function trkMinutes(v) {
   if (h || mi) return Math.round((h ? +h[1] * 60 : 0) + (mi ? +mi[1] : 0));
   const n = parseFloat(s); return isNaN(n) ? 0 : Math.round(n);
 }
+let TRK_AUTOGROUP = false;
+const trkAsNo = x => { const m = /\b(?:ind\s*as|ias|ifrs|as)\s*-?\s*(\d{1,3})\b/i.exec(String(x || "")); return m ? +m[1] : null; };
+function trkMatch(have, used, name) {
+  const free = have.filter(x => !used.has(x.id)), n = trkNorm(name), nt = n.split(" ");
+  let c = free.find(x => trkNorm(x.name) === n); if (c) return c;
+  const no = trkAsNo(name);
+  if (no !== null) { c = free.find(x => trkAsNo(x.name) === no); if (c) return c; }
+  const pre = (a, b) => b.length > 0 && b.length <= a.length && b.every((w, i) => a[i] === w);
+  return (n.length >= 4 && free.find(x => { const xt = trkNorm(x.name).split(" "); return pre(xt, nt) || pre(nt, xt); })) || null;
+}
 function trkRowsToText(rows, sheetName) {
   rows = rows.filter(r => r && r.some(c => String(c == null ? "" : c).trim() !== ""));
   if (!rows.length) return "";
-  const low = r => r.map(c => String(c == null ? "" : c).toLowerCase());
-  let hi = rows.slice(0, 15).findIndex(r => { const l = low(r); return l.some(c => /chapter/.test(c)) && l.some(c => /lecture|video|title|topic|session|class/.test(c)); });
-  let ci = 0, li = 1, di = 2, start = 0;
+  const low = r => r.map(c => String(c == null ? "" : c).toLowerCase().trim());
+  const TITLE = /topic|title|particular|video|session|lecture name|name/, NOCOL = /(^|\W)(no|sr|s\.?\s*no|sl|number|#)(\W|$)/;
+  let hi = rows.slice(0, 15).findIndex(r => { const l = low(r); return l.some(c => c && TITLE.test(c) && !NOCOL.test(c)) && l.some(c => /chapter|lecture|duration|minute|time|no|sr/.test(c)); });
+  let ci = 0, li = 1, di = 2, ni = -1, start = 0;
   if (hi >= 0) {
     const l = low(rows[hi]);
-    ci = l.findIndex(c => /chapter/.test(c));
-    li = l.findIndex((c, k) => k !== ci && /lecture|video|title|topic|session|class/.test(c));
+    ci = l.findIndex(c => /chapter|unit|module/.test(c));
+    li = l.findIndex((c, k) => k !== ci && c && /topic|title|particular|video|session/.test(c) && !NOCOL.test(c));
+    if (li < 0) li = l.findIndex((c, k) => k !== ci && c && TITLE.test(c) && !NOCOL.test(c));
+    ni = l.findIndex(c => /lecture\s*(no|#|number)|lec\.?\s*no/.test(c));
     di = l.findIndex(c => /duration|minute|mins|time|length|hour|hrs/.test(c));
     start = hi + 1;
   } else if ((rows[0] || []).length < 3) { ci = -1; li = 0; di = 1; }
   if (hi < 0 && di >= 0) { const d0 = (rows[0] || [])[di]; if (typeof d0 === "string" && d0.trim() && !/\d/.test(d0)) start = 1; }   // skip a header-only first row
-  let last = "", out = [];
+  const auto = hi >= 0 && ci < 0;          // no Chapter column: group lectures by the Ind AS number in their name
+  if (auto) TRK_AUTOGROUP = true;
+  let last = auto ? "Introduction" : "", out = [];
   rows.slice(start).forEach(r => {
-    let ch = ci >= 0 ? String(r[ci] == null ? "" : r[ci]).trim() : "";
-    if (ch) last = ch; else ch = last || sheetName || "Lectures";
     let t = String(r[li] == null ? "" : r[li]).trim();
     if (!t) return;
+    let ch;
+    if (auto) { const no = trkAsNo(t); if (no !== null) last = "Ind AS " + no; ch = last; }
+    else { ch = ci >= 0 ? String(r[ci] == null ? "" : r[ci]).trim() : ""; if (ch) last = ch; else ch = last || sheetName || "Lectures"; }
     if (/^\d+$/.test(t)) t = "Lecture " + t;
+    const num = ni >= 0 && r[ni] != null && String(r[ni]).trim() !== "" ? String(r[ni]).trim() : "";
+    if (num && !t.startsWith(num)) t = num + " – " + t;
     out.push(ch.replace(/[|\n\r\t]+/g, " ") + " | " + t.replace(/[|\n\r\t]+/g, " ") + " | " + (di >= 0 ? trkMinutes(r[di]) : 0));
   });
   return out.join("\n");
@@ -5274,7 +5317,8 @@ document.addEventListener("change", async e => {
     }
     if (!text.trim()) throw new Error("No lectures found in that file. Check it has Chapter, Lecture and Duration columns.");
     const ta = $("#trkp-" + k); if (ta) ta.value = text;
-    toast("✓ File read – " + text.split("\n").length + " lines. Check them, then tap Share pasted list.");
+    toast("✓ File read – " + text.split("\n").length + " lines." + (TRK_AUTOGROUP ? " No Chapter column found, so lectures are grouped by Ind AS number – edit the first part of any line to change its chapter." : "") + " Check them, then tap Share pasted list.");
+    TRK_AUTOGROUP = false;
   } catch (err) { toast(err && err.message ? err.message : "Could not read that file.", "err"); }
   done();
 });
