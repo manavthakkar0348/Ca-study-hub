@@ -1993,6 +1993,15 @@ const DB = (() => {
     return row;
   }
 
+  /* The papers bucket is private: swap a stored storage link for a 3.5-hour signed link */
+  async function signPaperUrl(url) {
+    const mark = "/storage/v1/object/public/papers/", i = url.indexOf(mark);
+    if (i < 0 || !url.startsWith("https://") || !(mode === "cloud" && sb)) return url;
+    const path = decodeURIComponent(url.slice(i + mark.length).split("?")[0]);
+    const { data, error } = await sb.storage.from("papers").createSignedUrl(path, 12600);
+    return error || !data ? "" : data.signedUrl;
+  }
+
   async function deleteCustomPaper(id) {
     if (mode === "cloud" && sb) {
       const { error } = await sb.from("papers").delete().eq("id", id);
@@ -2104,8 +2113,9 @@ const DB = (() => {
 
   async function deleteAnnouncement(id) {
     if (mode === "cloud" && sb) {
-      const { error } = await sb.from("announcements").delete().eq("id", id);
+      const { data, error } = await sb.from("announcements").delete().eq("id", id).select("id");
       if (error) throw new Error(error.message);
+      if (!data || !data.length) throw new Error("You can delete only your own announcements.");
       return true;
     }
     const list = (await listAnnouncements()).filter(x => x.id !== id);
@@ -2232,6 +2242,7 @@ const DB = (() => {
     listAnnouncements,
     publishAnnouncement,
     deleteAnnouncement,
+    signPaperUrl,
     ensureDefaultAdmin
   };
 })();
@@ -2282,7 +2293,7 @@ async function resolvePaperUrl(url) {
     } catch (e) {}
     return "";
   }
-  return url;
+  try { return await DB.signPaperUrl(url); } catch (e) { return ""; }
 }
 
 function clearPvBlobs() {
@@ -3095,7 +3106,7 @@ document.addEventListener("click", async e => {
     }
   } else if (act === "del-ann") {
     if (!confirm("Delete this announcement?")) return;
-    await DB.deleteAnnouncement(b.dataset.id);
+    try { await DB.deleteAnnouncement(b.dataset.id); } catch (e) { alert(e.message); return; }
     ANNOUNCEMENTS = await DB.listAnnouncements();
     if (typeof updateAnnBadge === "function") updateAnnBadge();
     render();
