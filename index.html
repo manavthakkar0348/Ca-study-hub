@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CA Connect — Sign in</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='10' fill='%233b3b3b'/%3E%3Ccircle cx='18' cy='24' r='9' fill='none' stroke='%23c9a24b' stroke-width='4'/%3E%3Ccircle cx='30' cy='24' r='9' fill='none' stroke='%23ffffff' stroke-width='4'/%3E%3C/svg%3E">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#1F3440">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&family=Source+Serif+4:ital,wght@0,600;0,700;1,400&display=swap">
@@ -421,6 +421,34 @@ table.rv{min-width:0}table.rv td{vertical-align:middle}table.rv th.c,table.rv td
 .gtop{background:#3b3b3b;border-bottom:3px solid #b8923a;color:#fff}
 .lside{background:#3b3b3b}
 
+
+/* ===== STUDY DESK THEME: evening teal, paper cards, wood edges (final overrides) ===== */
+html:root{--bg:#1F3440;--surface:#2A4452;--ink:#F4EEDD;--muted:#C5D0CF;--line:#46606D;--accent:#E2B33C;--soft:#314E5D;--good:#7BE0AC;--goodsoft:#1D4535;--bad:#FFAAA0;--badsoft:#54262A;--warn:#FFD36B;--warnsoft:#4A3A17;--h1:#1F3440;color-scheme:dark}
+html :is(.card,.ph,.t2,a.sc,a.cr,.wb,.hero,.tick,.tp,.lvc,.sc2,.pvbar,.pvpane,.ybtn,#gate .ax-card){--bg:#EFE8D3;--surface:#FBF7EC;--ink:#1F3440;--muted:#52616B;--line:#D9CFB2;--accent:#854720;--soft:#EFE6CC;--good:#1B6343;--goodsoft:#DCEFE1;--bad:#9C241D;--badsoft:#FBE1DC;--warn:#7D4B00;--warnsoft:#FBEBB8;color-scheme:light;background:var(--surface);color:var(--ink);border-color:var(--line)}
+html .t2[aria-pressed=true],html .ybtn[aria-pressed=true]{background:var(--soft);border-color:var(--accent)}
+html .nav{background:#172933;border-bottom:8px solid #B57A46}
+html :is(.wb,.hero){border-top:0;border-bottom:8px solid #B57A46}
+html .hero .k{color:var(--accent)} html :is(.hero .sub,.ring small,.cb span,.wb-sub,.wb-pe){color:var(--muted)}
+html .hero input{background:var(--bg);color:var(--ink);border-color:var(--line);color-scheme:light}
+html .cb{background:var(--bg);border-color:var(--line)} html .ring b{color:var(--ink)}
+html .ring svg circle:first-child{stroke:#E3E0D5} html .ring svg circle:last-child{stroke:#2F7A56}
+html .bar i{background:#2F7A56}
+html .wb-av{background:#A9443A;color:#fff} html .wb-tags span{background:var(--soft);color:var(--accent)}
+html .wb-out{border-color:var(--ink);color:var(--ink)} html .wb-card{border:1px solid var(--line)}
+html .brandtx small{color:#C5D0CF}
+html .dtabs{background:#172933;border-color:#46606D}
+html .dtab.on{background:#FBF7EC;color:#1F3440;box-shadow:inset 0 -4px 0 #B57A46} html .dtab.on:hover{color:#1F3440}
+html :is(.gtop,.lside){background:#1F3440;border-bottom:8px solid #B57A46;color:#F4EEDD}
+html [data-a="themepanel"]{display:none}
+/* sign-in page */
+html #gate.axg,html #gate{background:#1F3440;color:#F4EEDD}
+html #gate .lg-top,html #gate .lg-foot{background:#172933;border-color:#B57A46}
+html #gate .lg-bn b{color:#F4EEDD} html #gate :is(.lg-bn small,.lg-top-r,.lg-foot){color:#C5D0CF}
+html #gate .lg-eyebrow{color:#E2B33C} html #gate .lg-h{color:#F4EEDD} html #gate .lg-p{color:#C5D0CF}
+html #gate .ax-card{border:0;border-bottom:8px solid #B57A46;border-radius:12px}
+html #gate .ax-btn,html #gate .ax-btn:hover{background:#1F3440;box-shadow:inset 0 -3px 0 #E2B33C}
+html #gate .lg-scene{margin-top:24px}
+@media(max-width:899px){html #gate .lg-formwrap{order:-1}}
 </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -3387,14 +3415,8 @@ function sessions(lv) {
 
 /* ---------- Themes & Ticker ---------- */
 function applyTheme() {
-  const th = THEMES[S.theme] || THEMES[0], mode = S.mode || "auto",
-    dark = mode === "dark",
-    st = document.documentElement.style;
-  if (mode === "auto") document.documentElement.removeAttribute("data-theme");
-  else document.documentElement.setAttribute("data-theme", mode);
-  st.setProperty("--accent", dark ? th[2] : th[1]);
-  st.setProperty("--soft", dark ? th[4] : th[3]);
-  st.setProperty("--h1", th[5]);
+  /* single "study desk" theme: colours come from the stylesheet */
+  document.documentElement.removeAttribute("data-theme");
 }
 
 function themePanel() {
@@ -4844,12 +4866,7 @@ function showGate(opts) {
         <p class="lg-eyebrow" id="lgEy">Student Portal</p>
         <h1 class="lg-h" id="lgH">Welcome Back!</h1>
         <p class="lg-p" id="lgP">Your journey towards becoming a Chartered Accountant starts here.</p>
-        <ul class="lg-list">
-          <li>Foundation, Intermediate and Final levels</li>
-          <li>Year-wise PYQ, RTP and MTP question papers</li>
-          <li>Lecture progress and ABC analysis</li>
-          <li>Doubts and announcements from faculty</li>
-        </ul>
+        <div class="lg-scene"><svg viewBox="0 0 1200 640" role="img" aria-label="A study desk with books for Foundation, Intermediate and Final, and a laptop showing lecture progress and PYQ, RTP and MTP papers" style="width: 100%; height: auto; max-width: 1200px; display: block; font-family: Georgia, serif"><path d="M1040 215 L1120 250 L1000 500 L760 500 Z" fill="rgba(255,214,130,0.16)" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/><circle cx="170" cy="140" r="62" fill="#F4EEDD" /><circle cx="170" cy="140" r="62" fill="none" stroke="#C89B4A" stroke-width="8"/><path d="M170 140 V100 M170 140 L200 155" fill="none" stroke="#1F2E3D" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><rect x="850" y="70" width="170" height="150" rx="10" fill="#F4EEDD" /><rect x="850" y="70" width="170" height="36" rx="10" fill="#C85A4A" /><rect x="866" y="118" width="26" height="24" rx="4" fill="#DDD5C0" /><path d="M872 130 l5 6 l9 -11" fill="none" stroke="#2F7A56" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="904" y="118" width="26" height="24" rx="4" fill="#DDD5C0" /><path d="M910 130 l5 6 l9 -11" fill="none" stroke="#2F7A56" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="942" y="118" width="26" height="24" rx="4" fill="#DDD5C0" /><path d="M948 130 l5 6 l9 -11" fill="none" stroke="#2F7A56" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="980" y="118" width="26" height="24" rx="4" fill="#DDD5C0" /><path d="M986 130 l5 6 l9 -11" fill="none" stroke="#2F7A56" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="866" y="150" width="26" height="24" rx="4" fill="#DDD5C0" /><path d="M872 162 l5 6 l9 -11" fill="none" stroke="#2F7A56" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="904" y="150" width="26" height="24" rx="4" fill="#DDD5C0" /><path d="M910 162 l5 6 l9 -11" fill="none" stroke="#2F7A56" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="942" y="150" width="26" height="24" rx="4" fill="#DDD5C0" /><path d="M948 162 l5 6 l9 -11" fill="none" stroke="#2F7A56" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="980" y="150" width="26" height="24" rx="4" fill="#DDD5C0" /><rect x="866" y="182" width="26" height="24" rx="4" fill="#DDD5C0" /><rect x="904" y="182" width="26" height="24" rx="4" fill="#DDD5C0" /><rect x="942" y="182" width="26" height="24" rx="4" fill="#DDD5C0" /><rect x="980" y="182" width="26" height="24" rx="4" fill="#DDD5C0" /><rect x="0" y="500" width="1200" height="26" rx="0" fill="#B57A46" /><rect x="0" y="526" width="1200" height="114" rx="0" fill="#8A5732" /><rect x="70" y="452" width="250" height="46" rx="6" fill="#2F6B8F" /><rect x="298" y="458" width="16" height="34" rx="0" fill="#F4EEDD" /><text x="187.0" y="482" fill="#FFFFFF" font-size="18" font-weight="600" text-anchor="middle">Foundation</text><rect x="86" y="406" width="224" height="46" rx="6" fill="#2F7A56" /><rect x="288" y="412" width="16" height="34" rx="0" fill="#F4EEDD" /><text x="190.0" y="436" fill="#FFFFFF" font-size="18" font-weight="600" text-anchor="middle">Intermediate</text><rect x="100" y="360" width="200" height="46" rx="6" fill="#A9443A" /><rect x="278" y="366" width="16" height="34" rx="0" fill="#F4EEDD" /><text x="192.0" y="390" fill="#FFFFFF" font-size="18" font-weight="600" text-anchor="middle">Final</text><path d="M190 360 C160 320 150 300 165 280 C195 300 200 330 190 360 C195 310 215 285 245 285 C240 325 220 345 190 360" fill="#4E9A6A" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/><rect x="370" y="170" width="460" height="306" rx="18" fill="#2B3440" /><rect x="388" y="188" width="424" height="270" rx="6" fill="#FBFAF5" /><path d="M330 476 H870 L850 500 H350 Z" fill="#AEB6C0" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/><circle cx="468" cy="268" r="48" fill="none" stroke="#E3E0D5" stroke-width="14"/><circle cx="468" cy="268" r="48" fill="none" stroke="#2F7A56" stroke-width="14" stroke-dasharray="205 302" transform="rotate(-90 468 268)"/><path d="M450 268 l12 13 l24 -26" fill="none" stroke="#2F7A56" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><rect x="550" y="228" width="230" height="16" rx="8" fill="#E3E0D5" /><rect x="550" y="228" width="200" height="16" rx="8" fill="#A9443A" /><rect x="550" y="262" width="230" height="16" rx="8" fill="#E3E0D5" /><rect x="550" y="262" width="150" height="16" rx="8" fill="#2F6B8F" /><rect x="550" y="296" width="230" height="16" rx="8" fill="#E3E0D5" /><rect x="550" y="296" width="95" height="16" rx="8" fill="#C89B4A" /><rect x="410" y="340" width="190" height="96" rx="8" fill="#1F2E3D" /><path d="M490 366 L522 388 L490 410 Z" fill="#FFFFFF" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/><rect x="628" y="340" width="50" height="68" rx="5" fill="#A9443A"/><text x="653" y="380" fill="#FFFFFF" font-size="17" font-weight="700" text-anchor="middle">PYQ</text><rect x="686" y="340" width="50" height="68" rx="5" fill="#2F6B8F"/><text x="711" y="380" fill="#FFFFFF" font-size="17" font-weight="700" text-anchor="middle">RTP</text><rect x="744" y="340" width="50" height="68" rx="5" fill="#2F7A56"/><text x="769" y="380" fill="#FFFFFF" font-size="17" font-weight="700" text-anchor="middle">MTP</text><rect x="632" y="416" width="148" height="12" rx="6" fill="#E3E0D5" /><rect x="1060" y="486" width="110" height="14" rx="7" fill="#1F2E3D" /><path d="M1115 488 L1150 340 L1075 225" fill="none" stroke="#1F2E3D" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><path d="M1085 190 L1030 215 L1045 260 L1125 225 Z" fill="#C89B4A" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/><path d="M975 440 q35 0 30 25 q-5 20 -35 15" fill="none" stroke="#F4EEDD" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><rect x="905" y="425" width="72" height="75" rx="10" fill="#F4EEDD" /><path d="M925 410 q-10 -18 4 -32 M952 410 q-10 -18 4 -32" fill="none" stroke="#F4EEDD" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M335 560 L590 545 L600 625 L340 635 Z" fill="#F4EEDD" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/><path d="M360 577 L575 564" fill="none" stroke="#9FB3C8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M360 595 L575 582" fill="none" stroke="#9FB3C8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M360 613 L575 600" fill="none" stroke="#9FB3C8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M615 610 L760 560" fill="none" stroke="#E2B33C" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><rect x="830" y="540" width="120" height="90" rx="10" fill="#2B3440" /><rect x="842" y="550" width="96" height="20" rx="4" fill="#BFD8C4" /><rect x="842" y="578" width="20" height="16" rx="3" fill="#F4EEDD" /><rect x="867" y="578" width="20" height="16" rx="3" fill="#F4EEDD" /><rect x="892" y="578" width="20" height="16" rx="3" fill="#F4EEDD" /><rect x="917" y="578" width="20" height="16" rx="3" fill="#F4EEDD" /><rect x="842" y="600" width="20" height="16" rx="3" fill="#F4EEDD" /><rect x="867" y="600" width="20" height="16" rx="3" fill="#F4EEDD" /><rect x="892" y="600" width="20" height="16" rx="3" fill="#F4EEDD" /><rect x="917" y="600" width="20" height="16" rx="3" fill="#F4EEDD" /></svg></div>
       </section>
       <main class="lg-formwrap"><div class="ax-card" id="axcard"></div></main>
     </div>
