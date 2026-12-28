@@ -4212,54 +4212,110 @@ function parseMarks(text, papers, words) {
 
 function judgeScan(text, lv) {
   const t = text.toLowerCase().replace(/\s+/g, " ");
-  const icai = /ch[a-z]{3,5}ered\s+acc[a-z]*nt[a-z]*|institute of char|\bicai\b/.test(t);
+  const icai = /ch[a-z]{3,5}ered\s*acc[a-z]*nt[a-z]*|institute of char|\bicai\b|statement of marks/.test(t);
   const doc = /(statement of marks|marks|result|roll|registration|subject|paper|total)/.test(t);
   const n = ints(text).length >= 4;
   const word = { found: /foundation/, inter: /intermediate|\binter\b/, final: /\bfinal\b/ };
   const seen = Object.keys(word).filter(k => word[k].test(t));
-  if (!(icai && doc && n)) return { ok: false, reason: "This does not look like a clear ICAI marksheet. Upload a clear image or PDF of your statement of marks (full page, no glare), or check the override box below if you entered marks manually." };
+  if (!(icai && doc && n)) return { ok: false, reason: "Could not read this marksheet. Retake the photo in good light, holding the phone steady, with the full page filling the frame. You can also enter the marks yourself and tick the box below." };
   if (seen.length && !seen.includes(lv) && seen.length < 3) return { ok: false, reason: "This looks like a " + LVL[seen[0]].n + " marksheet, but you are entering a " + LVL[lv].n + " result." };
   return { ok: true };
 }
 
 async function toCanvas(f) {
-  const bmp = await createImageBitmap(f);
-  const maxDim = Math.max(bmp.width, bmp.height);
-  const sc = maxDim < 1800 ? Math.min(2.5, 2000 / maxDim) : Math.min(1, 2400 / maxDim);
+  /* from-image applies the phone's rotation tag */
+  const bmp = await createImageBitmap(f, { imageOrientation: "from-image" });
+  const sc = Math.min(3, 2600 / Math.max(bmp.width, bmp.height));
   const c = document.createElement("canvas");
   c.width = Math.round(bmp.width * sc);
   c.height = Math.round(bmp.height * sc);
   const x = c.getContext("2d");
   x.fillStyle = "#fff";
   x.fillRect(0, 0, c.width, c.height);
+  x.imageSmoothingQuality = "high";
   x.drawImage(bmp, 0, 0, c.width, c.height);
-  // Convert blue/tinted paper photo to high-contrast grayscale so digits stand out cleanly
-  try {
-    const img = x.getImageData(0, 0, c.width, c.height), d = img.data;
-    let mn = 255, mx = 0;
-    const lum = new Uint8Array(d.length / 4);
-    for (let i = 0, p = 0; i < d.length; i += 4, p++) {
-      // Weight red channel slightly higher to suppress light-blue background shading on ICAI cards
-      const v = Math.round(d[i] * 0.45 + d[i + 1] * 0.40 + d[i + 2] * 0.15);
-      lum[p] = v;
-      if (v < mn) mn = v;
-      if (v > mx) mx = v;
-    }
-    const span = Math.max(40, mx - mn);
-    for (let i = 0, p = 0; i < d.length; i += 4, p++) {
-      let g = Math.round(((lum[p] - mn) / span) * 255);
-      g = g < 135 ? Math.max(0, Math.round(g * 0.65)) : Math.min(255, Math.round(180 + (g - 135) * 0.62));
-      d[i] = d[i + 1] = d[i + 2] = g;
-      d[i + 3] = 255;
-    }
-    x.putImageData(img, 0, 0);
-  } catch (e) {}
   return c;
+}
+function rotateCanvas(src, deg, maxSide) {
+  const sc = maxSide ? Math.min(1, maxSide / Math.max(src.width, src.height)) : 1;
+  const w = Math.round(src.width * sc), h = Math.round(src.height * sc), side = deg % 180 !== 0;
+  const c = document.createElement("canvas");
+  c.width = side ? h : w; c.height = side ? w : h;
+  const x = c.getContext("2d");
+  x.translate(c.width / 2, c.height / 2);
+  x.rotate(deg * Math.PI / 180);
+  x.drawImage(src, -w / 2, -h / 2, w, h);
+  return c;
+}
+/* mode "soft": sharpened grayscale. mode "local": removes shadows and uneven light. */
+function enhanceCanvas(src, mode) {
+  const w = src.width, h = src.height, c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  const x = c.getContext("2d");
+  x.drawImage(src, 0, 0);
+  const img = x.getImageData(0, 0, w, h), d = img.data;
+  const g = new Float32Array(w * h), hist = new Uint32Array(256);
+  for (let i = 0, p = 0; p < g.length; i += 4, p++) {
+    g[p] = d[i] * 0.45 + d[i + 1] * 0.40 + d[i + 2] * 0.15;
+    hist[Math.round(g[p])]++;
+  }
+  /* running-sum table, used for the average brightness around each pixel */
+  const W = w + 1, sum = new Float64Array(W * (h + 1));
+  for (let y = 0; y < h; y++) {
+    let row = 0;
+    for (let k = 0; k < w; k++) { row += g[y * w + k]; sum[(y + 1) * W + k + 1] = sum[y * W + k + 1] + row; }
+  }
+  const mean = (k, y, r) => {
+    const a = Math.max(0, k - r), b = Math.min(w, k + r + 1), t = Math.max(0, y - r), u = Math.min(h, y + r + 1);
+    return (sum[u * W + b] - sum[t * W + b] - sum[u * W + a] + sum[t * W + a]) / ((b - a) * (u - t));
+  };
+  const pct = q => { let n = 0; for (let v = 0; v < 256; v++) { n += hist[v]; if (n >= g.length * q) return v; } return 255; };
+  const lo = pct(0.01), span = Math.max(40, pct(0.95) - lo), far = Math.max(12, Math.round(Math.max(w, h) / 80));
+  for (let y = 0, p = 0; y < h; y++) for (let k = 0; k < w; k++, p++) {
+    const sharp = g[p] + 0.9 * (g[p] - mean(k, y, 2));
+    const v = mode === "local" ? 255 + (sharp - mean(k, y, far) * 0.92) * 4 : (sharp - lo) / span * 255;
+    const i = p * 4;
+    d[i] = d[i + 1] = d[i + 2] = Math.max(0, Math.min(255, v));
+    d[i + 3] = 255;
+  }
+  x.putImageData(img, 0, 0);
+  return c;
+}
+/* How much a reading looks like a marksheet: used to choose the right rotation and clean-up */
+function sheetScore(data) {
+  const t = ((data && data.text) || "").toLowerCase();
+  const keys = ["institute", "chartered", "accountants", "india", "marks", "statement", "intermediate", "foundation", "final", "total", "roll", "result", "paper", "group", "accounting", "taxation", "audit"];
+  return keys.filter(k => t.includes(k)).length * 100 + ((data && data.confidence) || 0);
 }
 async function ocr(src, onP) {
   await loadScript(TESS);
-  const r = await Tesseract.recognize(src, "eng", { logger: m => { if (m.status === "recognizing text" && onP) onP(Math.round(m.progress * 100)); } });
-  return { text: (r && r.data && r.data.text) || "", words: (r && r.data && r.data.words) || [] };
+  let base = 0, share = 0;
+  const worker = await Tesseract.createWorker("eng", 1, { logger: m => { if (m.status === "recognizing text" && onP) onP(Math.round(base + m.progress * share)); } });
+  const pack = (data, canvas) => ({ text: (data && data.text) || "", words: (data && data.words) || [], canvas });
+  try {
+    if (!src.getContext) return pack((await worker.recognize(src)).data, null);
+    /* 1. find which way up the page is, on a smaller copy */
+    let deg = 0, best = -1, step = 0;
+    for (const a of [0, 90, 270, 180]) {
+      base = step++ * 12; share = 12;
+      const s = sheetScore((await worker.recognize(enhanceCanvas(rotateCanvas(src, a, 1500), "soft"))).data);
+      if (s > best) { best = s; deg = a; }
+      if (s >= 500) break;
+    }
+    /* 2. read the upright page at full size, with a second clean-up if the first is weak */
+    const upright = rotateCanvas(src, deg);
+    let out = null, top = -1;
+    base = 50; share = 25;
+    for (const mode of ["soft", "local"]) {
+      const c = enhanceCanvas(upright, mode), data = (await worker.recognize(c)).data, s = sheetScore(data);
+      if (s > top) { top = s; out = pack(data, c); }
+      if (s >= 750) break;
+      base = 75;
+    }
+    return out;
+  } finally {
+    await worker.terminate();
+  }
 }
 async function readPdf(f, onP, maxPages = 2) {
   await loadScript(PDFJS);
@@ -4308,6 +4364,7 @@ async function scanFile(f, slot = "all") {
     const onP = p => scanMsg("Reading marksheet… " + p + "%", "", slot);
     const res = f.type === "application/pdf" ? await readPdf(f, onP) : await ocr(await toCanvas(f).catch(() => f), onP);
     const text = res.text || "", words = res.words || [];
+    if (res.canvas && prev) prev.innerHTML = `<img src="${res.canvas.toDataURL("image/jpeg", 0.85)}" alt="Straightened and enhanced marksheet" style="max-height:260px;max-width:100%;border-radius:8px;border:1px solid var(--line);margin-bottom:8px">`;
     const j = judgeScan(text, RLV);
     ms.res = Object.assign({ f, text, nums: nums(text) }, j);
     if (!j.ok) {
