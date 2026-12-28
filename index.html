@@ -6906,9 +6906,23 @@ html[data-in] .nav .btn:empty{display:none !important}
       (days > 0 ? row("Days left for revision", days) : alertP(`No revision days. Lectures run ${1 - days} day(s) into or past the exam date.`)), true);
   }
 
+  function subjectBars() {
+    return SIDS.map(([sid, name]) => {
+      const t = subStat(sid); if (!t.tm) return "";
+      const p = Math.floor(100 * t.wm / t.tm);
+      return `<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;gap:10px"><span>${name}</span><strong>${p}%</strong></div><div class="bar" role="img" aria-label="${p}% of lecture time completed"><i style="width:${p}%"></i></div></div>`;
+    }).join("");
+  }
+
+  function statusLine(diff) {
+    const m = Math.round(Math.abs(diff));
+    const text = !m ? "✅ On track" : diff > 0 ? `⚠️ Behind by ${hm(m)}` : `✅ Ahead by ${hm(m)}`;
+    return `<p role="status"><strong>${text}</strong></p>`;
+  }
+
   function chartBox() {
     const plans = SIDS.map(s => [s[0], D()[s[0]]]).filter(p => p[1]);
-    if (!plans.length) return box("📈 Progress: planned vs actual", `<p class="note">Set your due dates to start the chart.</p>`);
+    if (!plans.length) return box("📈 Progress: planned vs actual", `<p class="note">Set your due dates to start the chart.</p>` + subjectBars(), true);
     const from = plans[0][1].from, end = plans.reduce((a, p) => p[1].due > a ? p[1].due : a, from);
     const done = () => plans.reduce((a, [sid]) => a + subStat(sid).wm, 0);
     const base = plans.reduce((a, [sid, p]) => a + subStat(sid).tm - p.mins, 0), total = plans.reduce((a, [sid]) => a + subStat(sid).tm, 0);
@@ -6921,7 +6935,7 @@ html[data-in] .nav .btn:empty{display:none !important}
     for (let i = 0; i < span; i += Math.max(1, Math.ceil(span / 60))) pts.push(plus(from, i));
     pts.push(last);
     const act = Object.keys(hist).filter(d => d >= from).sort();
-    return box("📈 Progress: planned vs actual", `<svg viewBox="0 0 320 160" style="width:100%;max-width:560px" role="img" aria-label="Planned and actual lecture hours">
+    return box("📈 Progress: planned vs actual", statusLine(planned(now) - actual) + subjectBars() + `<svg viewBox="0 0 320 160" style="width:100%;max-width:560px" role="img" aria-label="Planned and actual lecture hours">
       <path d="M44 10V140H310" fill="none" stroke="var(--line)"/>
       <text x="40" y="14" text-anchor="end" font-size="9" fill="currentColor">${Math.round(total / 60)}h</text><text x="40" y="143" text-anchor="end" font-size="9" fill="currentColor">0h</text>
       <text x="44" y="154" font-size="9" fill="currentColor">${nice(from)}</text><text x="310" y="154" text-anchor="end" font-size="9" fill="currentColor">${nice(last)}</text>
