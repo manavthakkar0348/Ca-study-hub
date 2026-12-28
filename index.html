@@ -6162,7 +6162,7 @@ document.addEventListener("click", e => {
 
   /* ---------- 1. Appearance (only after sign in) ---------- */
   const COL = {
-    light: [["Blue","#1d4ed8","#e4ecfd"],["Teal","#0f766e","#def3f0"],["Green","#166534","#e1f2e6"],["Purple","#6d28d9","#eee6fd"],["Pink","#be185d","#fce4ef"],["Red","#b91c1c","#fde5e5"],["Orange","#c2410c","#ffeadd"],["Brown","#854720","#f3e8dc"],["Indigo","#3730a3","#e7e7fb"],["Slate","#334155","#e6eaf0"]],
+    light: [["Olive","#56652B","#ECEBD3"],["Teal","#0f766e","#def3f0"],["Green","#166534","#e1f2e6"],["Purple","#6d28d9","#eee6fd"],["Pink","#be185d","#fce4ef"],["Red","#b91c1c","#fde5e5"],["Orange","#c2410c","#ffeadd"],["Brown","#854720","#f3e8dc"],["Indigo","#3730a3","#e7e7fb"],["Slate","#334155","#e6eaf0"]],
     dark: [["Sky","#7cc4ff","#17324a"],["Aqua","#5eead4","#123b37"],["Mint","#86efac","#173a26"],["Lavender","#c4b5fd","#2d2650"],["Rose","#f9a8d4","#47203a"],["Coral","#fca5a5","#4a2323"],["Amber","#fcd34d","#453610"],["Peach","#fdba74","#48290f"],["Periwinkle","#a5b4fc","#252b52"],["Silver","#cbd5e1","#2b3442"]]
   };
   const lookKey = () => "cac-look:" + CURRENT_USER.email.toLowerCase();
@@ -6182,7 +6182,7 @@ document.addEventListener("click", e => {
     root.setAttribute("data-desk", k === "dark" ? "midnight" : "light");
     const vars = (k === "dark"
       ? "--bg:#10141c;--surface:#1a202b;--line:#303949;--ink:#eef1f6;--muted:#a9b3c4;--good:#5fd596;--goodsoft:#1b3a2b;--bad:#ff9a90;--badsoft:#47201d;--warn:#fbbf24;--warnsoft:#3b2d10;color-scheme:dark;"
-      : "--bg:#eef1f6;--surface:#ffffff;--line:#dbe2ec;--ink:#1e293b;--muted:#556479;--good:#1b6343;--goodsoft:#dcefe1;--bad:#9c241d;--badsoft:#fbe1dc;--warn:#7d4b00;--warnsoft:#fbebb8;color-scheme:light;")
+      : "--bg:#F7F3E3;--surface:#FFFDF5;--line:#DDD8BF;--ink:#2B2F1C;--muted:#62664C;--good:#1b6343;--goodsoft:#dcefe1;--bad:#9c241d;--badsoft:#fbe1dc;--warn:#7d4b00;--warnsoft:#fbebb8;color-scheme:light;")
       + `--accent:${c[1]};--soft:${c[2]};--h1:${k === "dark" ? "#1a202b" : "#1e293b"}`;
     const h = "html[data-in][data-desk]", bar = k === "dark" ? "#151a24" : "#ffffff";
     extra.textContent = `${h}:root,${h} :is(.card,.ph,.t2,a.sc,a.cr,.wb,.hero,.tick,.tp,.lvc,.sc2,.pvbar,.pvpane,.ybtn,#pfm){${vars}}
@@ -7136,6 +7136,53 @@ html[data-in] .nav .btn:empty{display:none !important}
     else return;
     keep();
   });
+  if (CURRENT_USER) render();
+})();
+</script>
+<script>
+/* ===== 4-tab layout, Olive & Ivory (add-on; all existing screens are reused) ===== */
+(function () {
+  const G4 = [
+    ["today","☀️","Today",[["home","Overview"],["planner","Planner"]]],
+    ["study","📚","Study",[["subjects","Subjects"],["spom","SPOM"],["abc","ABC"]]],
+    ["practice","✍️","Practice",[["papers","Papers"]]],
+    ["me","👤","Me",[["myhrs","My hours"],["profile","Profile"],["icai","ICAI"],["doubts","Doubts"]]]
+  ];
+  const css = document.createElement("style");
+  css.textContent = `
+  html[data-in] .nt{display:none}
+  .g4sub{display:flex;gap:8px;overflow-x:auto;margin:6px 0 14px}
+  .g4sub button{flex:1 0 auto;min-height:44px;padding:8px 16px;border-radius:22px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:600 14px system-ui,sans-serif;cursor:pointer}
+  .g4sub button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+  .g4bar{display:flex;gap:4px;padding:6px;background:#38421C;border-radius:24px;position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:25;box-shadow:0 8px 24px rgba(40,45,15,.35)}
+  .g4bar button{flex:1;min-height:52px;border:0;border-radius:18px;background:transparent;color:#F7F3E3;font:600 12px system-ui,sans-serif;cursor:pointer;transition:background .2s,transform .2s}
+  .g4bar span{display:block;font-size:20px}
+  .g4bar button[aria-selected="true"]{background:#F7F3E3;color:#38421C;transform:translateY(-3px)}
+  html[data-in] body{padding-bottom:90px}
+  @media(min-width:900px){.g4bar{position:static;margin:0 0 10px}html[data-in] body{padding-bottom:0}}
+  html[data-in] #app .card{border-radius:20px}
+  html[data-in] #app .card h2{font-family:Georgia,serif}
+  .g4in .card{animation:g4up .35s ease both}.g4in .card:nth-of-type(2){animation-delay:.06s}.g4in .card:nth-of-type(3){animation-delay:.12s}
+  @keyframes g4up{from{opacity:0;transform:translateY(10px)}}
+  @media(prefers-reduced-motion:reduce){.g4in .card{animation:none}.g4bar button{transition:none}}`;
+  document.head.appendChild(css);
+  let last = "";
+  const base = render;
+  render = function () {
+    base();
+    const app = $("#app");
+    if (!CURRENT_USER || PORTAL_VIEW !== "student") return;
+    const nt = app.querySelector(".nt"); if (!nt) return;
+    const h = HASH === "goals" ? "home" : HASH === "backup" ? "profile" : HASH;
+    const cur = h || DASH_TAB;
+    const grp = G4.find(g => g[3].some(s => s[0] === cur)) || G4[1];
+    const has = k => nt.querySelector(`[data-nt="${k}"]`) || k === "spom" && LV === "final";
+    const subs = grp[3].filter(s => has(s[0]));
+    if (subs.length > 1) nt.insertAdjacentHTML("afterend", `<div class="g4sub" role="tablist" aria-label="${grp[2]} sections">${subs.map(s => `<button type="button" role="tab" data-nt="${s[0]}" aria-selected="${s[0] === cur || (!subs.some(x => x[0] === cur) && s[0] === "subjects")}">${s[1]}</button>`).join("")}</div>`);
+    app.insertAdjacentHTML("beforeend", `<nav class="g4bar" role="tablist" aria-label="Main sections">${G4.map(g => `<button type="button" role="tab" data-nt="${g[3].find(s => has(s[0]))?.[0] || g[3][0][0]}" aria-selected="${g === grp}"><span aria-hidden="true">${g[1]}</span>${g[2]}</button>`).join("")}</nav>`);
+    if (matchMedia("(min-width:900px)").matches) app.prepend(app.querySelector(".g4bar"));
+    app.classList.toggle("g4in", cur !== last); last = cur;
+  };
   if (CURRENT_USER) render();
 })();
 </script>
