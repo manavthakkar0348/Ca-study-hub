@@ -6074,19 +6074,25 @@ document.addEventListener("click", e => {
   const pcss = document.createElement("style");
   pcss.textContent = `
   #pfbtn{overflow:hidden;padding:0}#pfbtn img,.pf-av img{width:100%;height:100%;object-fit:cover;display:block}
-  .pf{max-width:620px;margin:0 auto}
-  .pf-top{text-align:center;padding:8px 0 16px}
-  .pf-av{width:132px;height:132px;border-radius:50%;overflow:hidden;margin:0 auto 10px;display:grid;place-items:center;background:var(--accent);color:var(--bg);font:700 42px system-ui}
-  .pf-top h1{margin:8px 0 0;font-size:24px;overflow-wrap:anywhere}
-  .pf h2{font-size:14px;margin:18px 4px 6px;color:var(--muted)}
-  .pf .card{padding:0 16px;margin:0}
-  .pf-row{display:flex;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
-  .pf-row:first-child{border-top:0}
-  .pf-ic{width:28px;text-align:center;font-size:19px;flex:none}
-  .pf-tx{flex:1;min-width:0;overflow-wrap:anywhere}
-  .pf-tx small{display:block;color:var(--muted);font-size:12px}
+  .pf{width:100%;max-width:980px;margin:0 auto;font-size:16px;grid-column:1/-1;box-sizing:border-box}
+  .pf-hero{background:var(--surface);border:1px solid var(--line);border-radius:22px;overflow:hidden;margin:12px 0 18px;text-align:center;padding-bottom:22px}
+  .pf-cover{height:150px;background:radial-gradient(circle at 18% 130%,rgba(255,255,255,.28) 0 90px,transparent 91px),radial-gradient(circle at 85% -10%,rgba(255,255,255,.22) 0 120px,transparent 121px),var(--accent)}
+  .pf-av{width:168px;height:168px;border-radius:50%;overflow:hidden;margin:-86px auto 12px;display:grid;place-items:center;background:var(--soft);color:var(--accent);font:700 56px system-ui;border:6px solid var(--surface);position:relative}
+  .pf-hero h1{margin:14px 16px 4px;font-size:32px;line-height:1.2;overflow-wrap:anywhere}
+  .pf-mail{margin:0;color:var(--muted);overflow-wrap:anywhere}
+  .pf-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+  .pf-stat{background:var(--soft);border-radius:18px;padding:18px;text-align:center}
+  .pf-stat b{display:block;font-size:30px;line-height:1.2;color:var(--accent)}
+  .pf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:18px;align-items:start}
+  .pf .card{margin:0;padding:8px 22px 6px;border-radius:18px}
+  .pf h2{font-size:18px;margin:10px 0 2px}
+  .pf-row{display:flex;gap:16px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+  .pf h2+.pf-row{border-top:0}
+  .pf-ic{width:44px;height:44px;border-radius:14px;background:var(--soft);display:grid;place-items:center;font-size:21px;flex:none}
+  .pf-tx{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}
+  .pf-tx small{display:block;color:var(--muted);font-size:13px;font-weight:400}
   .pf-tx input[type=text]{width:100%}
-  .pf-out{width:100%;justify-content:center;margin:20px 0;background:var(--badsoft);color:var(--bad)}`;
+  .pf-out{display:flex;width:100%;max-width:360px;justify-content:center;margin:24px auto;padding:13px;font-size:16px;background:var(--badsoft);color:var(--bad)}`;
   document.head.appendChild(pcss);
 
   const meKey = k => "cac-" + k + ":" + CURRENT_USER.email.toLowerCase();
@@ -6095,16 +6101,22 @@ document.addEventListener("click", e => {
   const initials = () => (CURRENT_USER.name || CURRENT_USER.email || "?").split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase();
   const avatar = () => { const src = mine("photo"); return src.startsWith("data:image/") ? `<img src="${esc(src)}" alt="Profile photo">` : esc(initials()); };
   const row = (ic, label, value) => `<div class="pf-row"><span class="pf-ic" aria-hidden="true">${ic}</span><div class="pf-tx"><small>${esc(label)}</small>${value}</div></div>`;
-  const sec = (title, rows) => `<h2>${title}</h2><div class="card">${rows}</div>`;
+  const sec = (title, rows) => `<div class="card"><h2>${title}</h2>${rows}</div>`;
+  const tile = (value, label) => `<div class="pf-stat"><b>${value}</b>${label}</div>`;
 
   function profilePage() {
     const u = CURRENT_USER, mail = u.email || "", v = look();
     const role = u.role === "admin" ? "Administrator" : u.role === "teacher" ? "Faculty" : "Student";
     let h = `<div class="pf"><a class="btn g back" href="#">← Back</a>
-      <div class="pf-top"><div class="pf-av">${avatar()}</div>
+      <div class="pf-hero"><div class="pf-cover"></div><div class="pf-av">${avatar()}</div>
         <label class="btn g sm">📷 Change photo<input type="file" id="pfphoto" accept="image/*" hidden></label>
         ${mine("photo") ? ' <button type="button" class="btn g sm" id="pfnophoto">Remove</button>' : ""}
-        <h1>${esc(u.name || mail)}</h1><p class="note" id="pfmsg" role="status"></p></div>`;
+        <h1>${esc(u.name || mail)}</h1><p class="pf-mail">${role}${student() ? ", " + esc(LVN()) : ""}</p><p class="pf-mail">${esc(mine("about"))}</p><p class="note" id="pfmsg" role="status"></p></div>`;
+    if (student()) {
+      const x = stat(SUBJ.flatMap(c => chIds(c[0])));
+      h += `<div class="pf-stats">${tile(esc(S.att || "Not set"), "Attempt")}${tile(S.exam ? daysTo() : "Not set", "Days left")}${tile(pct(x.w, x.n) + "%", "Lectures watched")}${tile(streak(), "Day streak")}</div>`;
+    }
+    h += `<div class="pf-grid">`;
     h += sec("Personal details",
       row("👤", "Name", esc(u.name || mail)) + row("🔖", "Username", esc(u.username || mail.split("@")[0])) + row("✉️", "Email", esc(mail)) +
       row("ℹ️", "About", `<input type="text" id="pfabout" maxlength="140" placeholder="Write something about yourself" value="${esc(mine("about"))}">`) +
@@ -6126,7 +6138,7 @@ document.addEventListener("click", e => {
     h += sec("Settings",
       row("🎨", "Theme", `${v.mode === "system" ? "System default" : v.mode === "dark" ? "Dark" : "Light"}, ${COL[kind(v)][v[kind(v)]][0]} <button type="button" class="btn g sm" id="pftheme">Change</button>`) +
       row("☁️", "Data", DB.isCloud() ? "Cloud sync" : "Saved on this device"));
-    return h + `<button type="button" class="btn pf-out" id="pfout">Sign out</button></div>`;
+    return h + `</div><button type="button" class="btn pf-out" id="pfout">Sign out</button></div>`;
   }
 
   function mountProfile() {
@@ -6141,7 +6153,7 @@ document.addEventListener("click", e => {
 
   document.addEventListener("change", e => {
     if (!CURRENT_USER) return;
-    if (e.target.id === "pfabout") { keep("about", e.target.value.trim()); return; }
+    if (e.target.id === "pfabout") { keep("about", e.target.value.trim()); render(); return; }
     if (e.target.id !== "pfphoto" || !e.target.files[0]) return;
     const url = URL.createObjectURL(e.target.files[0]), img = new Image();
     img.onload = () => {
