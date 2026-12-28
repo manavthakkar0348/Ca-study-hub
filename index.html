@@ -7139,5 +7139,161 @@ html[data-in] .nav .btn:empty{display:none !important}
   if (CURRENT_USER) render();
 })();
 </script>
+
+
+<!-- CA CONNECT: Olive & Ivory refresh + simplified four-section navigation -->
+<style id="ca-connect-four-tab-refresh">
+:root{
+  --bg:#f5f2e9;--surface:#fffdf8;--ink:#283126;--muted:#72766a;
+  --line:#e4dfd1;--accent:#536447;--soft:#e9ecdf;
+  --good:#39734c;--goodsoft:#e3eee3;--bad:#a34e43;--badsoft:#f6e6e1;
+  --warn:#89652d;--warnsoft:#f5eddc;color-scheme:light;
+}
+body{background:radial-gradient(ellipse at 12% 0%,#eeecdf 0,transparent 38%),var(--bg);color:var(--ink)}
+.nav{background:rgba(255,253,248,.96);border-bottom:1px solid #ddd7c7;box-shadow:0 5px 22px rgba(48,55,39,.05);padding:12px max(16px,calc((100vw - 1180px)/2))}
+.nav .calogo rect{fill:#394535}
+.nav .brandtx b{color:#394535}
+.wrap{max-width:1180px;padding:22px 18px 100px;gap:18px}
+.card,.ph,.t2,a.sc,a.cr,.ybtn{background:var(--surface);border-color:var(--line);border-radius:17px;box-shadow:0 5px 20px rgba(55,60,42,.035)}
+.hero,.wb{background:linear-gradient(135deg,#394535,#536447 72%,#687653);border:1px solid rgba(196,171,112,.35);box-shadow:0 12px 30px rgba(49,61,42,.12)}
+.btn{background:#536447;color:#fff;border-radius:10px}
+.btn.g{background:#e9ecdf;color:#46543b}
+.btn.bad{background:var(--badsoft);color:var(--bad)}
+.bar i{background:#78885f}
+.pill,.chip{background:#e9ecdf;color:#536447}
+.tabs,.nt{border-color:var(--line);background:#fffdf8;border-radius:14px}
+.tab[aria-selected=true],.nt button[aria-selected=true]{background:#536447;color:#fff;border-color:#536447}
+#gate.axg,#gate{background:#f5f2e9;color:#283126}
+#gate .ax-brand{background:radial-gradient(600px 300px at 90% 0%,rgba(211,190,139,.24),transparent 60%),linear-gradient(145deg,#394535,#536447);border-bottom:6px solid #c5ad78}
+#gate .ax-mark{color:#394535;background:linear-gradient(135deg,#e8d9b2,#c5ad78)}
+#gate .ax-name small{color:#e8d9b2}
+#gate .ax-main{background:#f5f2e9}
+#gate .ax-card h1,#gate .ax-f>span.l{color:#394535}
+#gate .ax-btn,#gate .ax-btn:hover{background:linear-gradient(135deg,#536447,#394535);box-shadow:0 10px 22px rgba(57,69,53,.2),inset 0 -2px 0 #c5ad78}
+#gate .ax-in input:focus,#gate .ax-in select:focus{border-color:#9b895d;box-shadow:0 0 0 4px rgba(197,173,120,.18)}
+#gate .ax-chk input{accent-color:#536447}
+#gate .ax-lnk{color:#536447}
+#gate .ax-card{border-color:#e4dfd1}
+.wb{border-color:rgba(197,173,120,.45)}
+.wb-av{color:#394535;background:linear-gradient(135deg,#e8d9b2,#c5ad78)}
+.wb-sub,.wb-pe{color:#e3e5d9}
+.wb-tags span{background:rgba(232,217,178,.15);color:#ead9ae;border-color:rgba(232,217,178,.35)}
+.wb-res{background:rgba(255,255,255,.07)}
+.wb-rh{color:#ead9ae}
+.wb-card{color:#394535}
+.wb-ic{background:#f0eadb}
+/* Four clear destinations */
+.cc-mainnav{position:sticky;top:env(safe-area-inset-top,0px);z-index:8;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:9px;margin:4px 0 18px;background:rgba(255,253,248,.97);border:1px solid #e1dccf;border-radius:17px;box-shadow:0 8px 24px rgba(47,54,38,.08);backdrop-filter:blur(12px)}
+.cc-mainnav button{border:0;background:transparent;color:#72766a;border-radius:12px;min-height:58px;padding:7px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:600 12px/1.2 system-ui,sans-serif;cursor:pointer}
+.cc-mainnav button .cc-ico{font-size:19px;line-height:1.2}
+.cc-mainnav button[aria-selected=true]{background:#394535;color:#fff;box-shadow:0 4px 12px rgba(57,69,53,.18)}
+.cc-sectionhead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:4px 0 12px}
+.cc-sectionhead h1{font:700 25px/1.2 "Playfair Display",Georgia,serif;color:#394535}
+.cc-sectionhead p{margin:5px 0 0;color:var(--muted);font-size:13px}
+.cc-hubgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cc-hubcard{display:flex;align-items:center;gap:12px;min-width:0;padding:15px;background:var(--surface);border:1px solid var(--line);border-radius:15px;color:var(--ink);text-decoration:none;transition:transform .16s,border-color .16s,box-shadow .16s}
+.cc-hubcard:hover{transform:translateY(-2px);border-color:#aab49a;box-shadow:0 8px 22px rgba(57,69,53,.08)}
+.cc-hubicon{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:13px;background:#e9ecdf;font-size:20px}
+.cc-hubcard b{display:block;font-size:14px}
+.cc-hubcard small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
+.cc-hubarrow{margin-left:auto;color:#89917c;font-size:18px}
+@media(min-width:760px){
+ .cc-mainnav{position:static;display:flex;justify-content:flex-start;gap:8px;padding:7px}
+ .cc-mainnav button{flex-direction:row;gap:9px;min-height:44px;padding:9px 18px;font-size:13px}
+ .cc-mainnav button .cc-ico{font-size:17px}
+ .cc-hubgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:420px){.cc-mainnav button{font-size:11px}.cc-hubcard{padding:12px;gap:9px}.cc-hubicon{width:36px;height:36px}}
+</style>
+<script id="ca-connect-four-tab-navigation">
+(function(){
+  if (window.__caConnectFourTabRefresh) return;
+  window.__caConnectFourTabRefresh = true;
+  const items = [
+    {id:"home",icon:"⌂",label:"Home",desc:"Your progress and daily overview"},
+    {id:"study",icon:"▤",label:"Study Centre",desc:"All academic resources in one place"},
+    {id:"planner",icon:"▦",label:"Planner",desc:"Timetable, targets and revision"},
+    {id:"profile",icon:"◎",label:"My Account",desc:"Profile, preferences and account"}
+  ];
+  const studyLinks = [
+    ["subjects","📚","Subjects & Chapters","Lectures, chapter progress and revision"],
+    ["papers","📄","Question Papers","PYQ, RTP, MTP and past papers"],
+    ["abc","🧭","ABC Analysis","Prioritise chapters by importance"],
+    ["icai","🏛️","ICAI Resources","Official portals and useful links"],
+    ["doubts","💬","Doubts & Notices","Questions, updates and announcements"],
+    ["spom","🎓","SPOM","Self-paced online modules"],
+    ["goals","🎯","Goals & Targets","Personal study goals"]
+  ];
+  function current(){
+    const h = (location.hash || "").slice(1);
+    if (!h) return "home";
+    if (["subjects","papers","abc","icai","doubts","spom","ch","sub","goals"].includes(h)) return "study";
+    if (["planner"].includes(h)) return "planner";
+    if (["profile","backup"].includes(h)) return "profile";
+    return "study";
+  }
+  function hub(){
+    return `<section aria-label="Study Centre">
+      <div class="cc-sectionhead"><div><h1>Study Centre</h1><p>Everything you need for your CA preparation, organised in one place.</p></div></div>
+      <div class="cc-hubgrid">${studyLinks.map(x=>`<a class="cc-hubcard" href="#${x[0]}"><span class="cc-hubicon" aria-hidden="true">${x[1]}</span><span><b>${x[2]}</b><small>${x[3]}</small></span><span class="cc-hubarrow" aria-hidden="true">›</span></a>`).join("")}</div>
+    </section>`;
+  }
+  function nav(){
+    const active = current();
+    return `<nav class="cc-mainnav" role="tablist" aria-label="Main sections">${items.map(x=>`<button type="button" role="tab" data-cc-tab="${x.id}" aria-selected="${active===x.id}"><span class="cc-ico" aria-hidden="true">${x.icon}</span><span>${x.label}</span></button>`).join("")}</nav>`;
+  }
+  const originalRender = window.render;
+  if (typeof originalRender !== "function") return;
+  window.render = function(){
+    originalRender.apply(this,arguments);
+    const app = document.getElementById("app");
+    if (!app || !window.CURRENT_USER || window.PORTAL_VIEW !== "student") return;
+    const active = current();
+    // Replace the older multi-tab row with exactly four main destinations.
+    app.querySelectorAll(".nt,.dtabs").forEach(el=>el.remove());
+    if (active === "study" && !["subjects","papers","abc","icai","doubts","spom","ch","sub","goals"].includes((location.hash||"").slice(1))) {
+      app.innerHTML = hub();
+    }
+    if (active === "home" && location.hash) {
+      // The home tab always returns to the existing dashboard view.
+      app.innerHTML = app.innerHTML;
+    }
+    app.insertAdjacentHTML("afterbegin",nav());
+  };
+  document.addEventListener("click",function(e){
+    const b=e.target.closest("[data-cc-tab]");
+    if(!b)return;
+    const id=b.dataset.ccTab;
+    if(id==="home"){
+      if(typeof window.go==="function") window.go("");
+      else location.hash="";
+    }else if(id==="study"){
+      if(typeof window.go==="function") window.go("study");
+      else location.hash="study";
+    }else if(id==="planner"){
+      if(typeof window.go==="function") window.go("planner");
+      else location.hash="planner";
+    }else if(id==="profile"){
+      if(typeof window.go==="function") window.go("profile");
+      else location.hash="profile";
+    }
+  });
+  // Keep the Study Centre landing page stable on direct navigation and refresh.
+  const originalGo = window.go;
+  if(typeof originalGo==="function"){
+    window.go=function(h){
+      originalGo.apply(this,arguments);
+      if(h==="study"){
+        const app=document.getElementById("app");
+        if(app && window.CURRENT_USER && window.PORTAL_VIEW==="student"){
+          app.innerHTML=nav()+hub();
+        }
+      }
+    };
+  }
+  if(window.CURRENT_USER && window.PORTAL_VIEW==="student") window.render();
+})();
+</script>
+
 </body>
 </html>
