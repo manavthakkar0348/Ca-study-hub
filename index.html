@@ -6766,96 +6766,83 @@ html[data-in] .nav .btn:empty{display:none !important}
 })();
 </script>
 <script>
-/* ===== CA Connect add-on: subject due dates from daily hours ===== */
+/* ===== CA Connect add-on: FR and AFM due dates from remaining lecture time ===== */
 (function () {
   "use strict";
   const off = () => isReadOnlyLv() ? " disabled" : "";
+  // the tracker's printed chapter totals (292h 09m) are 102 minutes more than its listed lectures add up to
+  const frStat = () => { const t = stat(chIds("fr")), tm = t.tm ? t.tm + 102 : 0; return { tm, wm: t.wm === t.tm ? tm : t.wm }; };
   const plus = (s, n) => new Date(Date.parse(s) + n * 864e5).toISOString().slice(0, 10);
   const nice = s => new Date(s + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
-  const r1 = x => Math.round(x * 10) / 10;
   const D = () => (S.dd = S.dd || {});
   const vals = () => ({ wd: D().wd || (S.myh && S.myh.hrs) || 3, hd: D().hd || 6.5, hol: D().hol || "" });
-  const lec = sid => stat(chIds(sid));
-  // lectures plus half as much again for practice; 100 hours if no lectures are listed
-  const needFor = sid => { const t = lec(sid); return t.tm ? Math.round((t.tm - t.wm) / 60 * 1.5) : 100; };
   const isHol = d => new Date(d + "T00:00:00").getDay() === 0 || vals().hol.split(/[\s,]+/).includes(d);
-  const hrsOn = d => +(isHol(d) ? vals().hd : vals().wd);
+  const minsOn = d => 60 * (isHol(d) ? vals().hd : vals().wd);
 
-  function makePlan(start, needs) {
-    let day = start, left = hrsOn(day);
-    return SUBJ.map(s => {
-      let need = needs && needs[s[0]] !== undefined ? needs[s[0]] : needFor(s[0]);
-      const from = day, total = need;
-      while (need > 1e-6) {
-        if (left <= 1e-6) { day = plus(day, 1); left = hrsOn(day); continue; }
-        const use = Math.min(need, left); need -= use; left -= use;
-      }
-      return { sid: s[0], need: total, from, due: day, base: lec(s[0]).wm };
-    });
+  // the day on which this many minutes of lectures get finished, counting from start
+  function finishOn(start, mins) {
+    let day = start, left = mins - minsOn(day);
+    while (left > 0) { day = plus(day, 1); left -= minsOn(day); }
+    return day;
   }
+  // minutes the timetable allows between two dates, not counting the last one
+  function avail(a, b) { let m = 0; for (let d = a; d < b; d = plus(d, 1)) m += minsOn(d); return m; }
 
-  // hours the timetable allows between two dates, not counting the last one
-  function avail(a, b) { let h = 0; for (let d = a; d < b; d = plus(d, 1)) h += hrsOn(d); return h; }
+  // studied one after the other: FR first, then AFM
+  const SIDS = [["fr", "Financial Reporting"], ["afm", "Advanced Financial Management"]];
+  const subStat = sid => sid === "fr" ? frStat() : stat(chIds(sid));
 
-  function status(p) {
-    const t = lec(p.sid), used = +(D().log || {})[p.sid] || 0;
-    if ((D().done || {})[p.sid] || !p.need || (t.n && t.w === t.n)) return { done: true, used, msg: [] };
-    const msg = [], now = today();
-    if (now > p.due) msg.push(`Overdue: it was to be finished by ${nice(p.due)}.`);
-    if (used > p.need) msg.push(`You have taken ${r1(used)} hours against ${p.need} calculated.`);
-    if (now <= p.due && now > p.from && t.tm > p.base) {
-      const expect = Math.min(1, avail(p.from, now) / p.need), got = (t.wm - p.base) / (t.tm - p.base);
-      if (expect - got > .1) msg.push(`Behind schedule: ${Math.round(got * 100)}% of pending lectures watched, ${Math.round(expect * 100)}% expected by today.`);
+  function subject(sid, name, ahead) {
+    const t = subStat(sid), left = t.tm - t.wm, plan = D()[sid], now = today();
+    const row = (label, val) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)"><span>${label}</span><strong>${val}</strong></div>`;
+    let h = `<h3>${name}</h3>` + row("Total lecture time", hm(t.tm)) + row("Completed", hm(t.wm)) + row("Hours needed (remaining)", hm(left));
+    if (!t.tm) return h + `<p class="note">No lecture durations are listed.</p>`;
+    if (!left) return h + `<p role="status"><strong>✓ All listed lectures finished</strong></p>`;
+    const due = plan ? plan.due : finishOn(now, ahead + left), newDue = finishOn(now, ahead + left);
+    h += row(plan ? "Finish by" : "Finish by (if you start today)", nice(due));
+    if (plan) {
+      h += `<p class="note">Set on ${nice(plan.from)}</p>`;
+      const behind = Math.min(plan.mins, Math.max(0, avail(plan.from, now) - (plan.ahead || 0))) - (plan.mins - left);
+      if (now > plan.due) h += `<p role="alert"><strong>⚠️ Overdue.</strong> Starting today, you can finish by ${nice(newDue)}.</p>`;
+      else if (behind > 0) h += `<p role="alert"><strong>⚠️ Behind by ${hm(behind)}.</strong> At your daily hours you would finish on ${nice(newDue)}.</p>`;
     }
-    return { done: false, used, msg };
+    if (S.exam && due >= S.exam) h += `<p role="alert"><strong>⚠️ This is not before your exam (${nice(S.exam)}). Add daily hours.</strong></p>`;
+    return h;
   }
 
   function card() {
-    const v = vals(), plan = D().plan;
+    const v = vals(), set = SIDS.some(s => D()[s[0]]);
     const inp = (k, label, val) => `<label class="note">${label}<br><input type="number" min="0.5" max="16" step="0.5" style="width:90px" data-dd="${k}" value="${val}"${off()}></label>`;
     let h = `<div class="card"><h2>📅 My subject due dates</h2><div class="row">${inp("wd", "Regular day hours", v.wd)}${inp("hd", "Sunday / holiday hours", v.hd)}</div>
-      <label class="note" style="display:block;margin:8px 0">Other holiday dates (YYYY-MM-DD, separated by commas)<br><input type="text" data-dd="hol" value="${esc(v.hol)}" style="width:100%"${off()}></label>
-      <button class="btn" data-ddb="set"${off()}>${plan ? "Recalculate from today" : "Set my due dates"}</button>`;
-    if (!plan) return h + `</div>`;
-    const rows = plan.filter(p => SUBJ.some(s => s[0] === p.sid)).map(p => ({ p, st: status(p), name: SUBJ.find(s => s[0] === p.sid)[3] }));
-    const bad = rows.filter(x => x.st.msg.length);
-    if (bad.length) h += `<div class="alert" role="alert" style="margin-top:10px"><div><strong>⚠️ Alert</strong>${bad.map(x => `<br>${esc(x.name)}: ${x.st.msg.join(" ")}`).join("")}</div></div>`;
-    const last = rows.length && rows[rows.length - 1].p.due;
-    if (last && S.exam && last >= S.exam) h += `<p role="alert"><strong>⚠️ This pace finishes on ${nice(last)}, which is not before your exam (${nice(S.exam)}). Add hours or reduce the hours needed below.</strong></p>`;
-    return h + rows.map(({ p, st, name }) => `<div style="padding:10px 0;border-top:1px solid var(--line);margin-top:8px"><strong>${esc(name)}</strong> <span class="pill ${st.done ? "ok" : ""}">${st.done ? "✓ Finished" : "Finish by " + nice(p.due)}</span>
-      <p class="note">Start ${nice(p.from)} · ${r1(st.used)} of ${p.need} hours used</p>
-      <div class="row"><label class="note">Hours needed <input type="number" min="0" style="width:80px" data-ddn="${p.sid}" value="${p.need}"${off()}></label>
-      <label class="note">Add hours studied <input type="number" min="-16" max="16" step="0.5" style="width:80px" data-ddl="${p.sid}"${off()}></label>
-      <label class="note"><input type="checkbox" data-ddx="${p.sid}"${(D().done || {})[p.sid] ? " checked" : ""}${off()}> Finished</label></div></div>`).join("") + `</div>`;
+      <label class="note" style="display:block;margin:8px 0">Other holiday dates (YYYY-MM-DD, separated by commas)<br><input type="text" data-dd="hol" value="${esc(v.hol)}" style="width:100%"${off()}></label>`;
+    let ahead = 0;
+    SIDS.forEach(([sid, name]) => { h += subject(sid, name, ahead); const t = subStat(sid); ahead += t.tm - t.wm; });
+    return h + `<button type="button" class="btn" data-ddb="set"${off()}>${set ? "Recalculate from today" : "Set my due dates"}</button></div>`;
   }
 
   document.addEventListener("click", e => {
     if (!e.target.closest('[data-ddb="set"]') || isReadOnlyLv()) return;
-    if (D().plan && !confirm("Set new due dates from today? Your logged hours are kept.")) return;
-    // on recalculation, hours already logged are taken off each subject
-    const needs = {};
-    (D().plan || []).forEach(p => { needs[p.sid] = Math.max(0, Math.round(p.need - (+(D().log || {})[p.sid] || 0))) || needFor(p.sid); if ((D().done || {})[p.sid]) needs[p.sid] = 0; });
-    D().log = {};
-    D().plan = makePlan(today(), needs); save(); render();
+    if (SIDS.some(s => D()[s[0]]) && !confirm("Set new due dates from today?")) return;
+    let ahead = 0;
+    SIDS.forEach(([sid]) => {
+      const t = subStat(sid), mins = t.tm - t.wm;
+      D()[sid] = { from: today(), mins, ahead, due: finishOn(today(), ahead + mins) }; ahead += mins;
+    });
+    save(); render();
   });
   document.addEventListener("change", e => {
-    const el = e.target, d = el.dataset; if (!d || isReadOnlyLv()) return;
-    if (d.dd) D()[d.dd] = d.dd === "hol" ? el.value : Math.min(16, Math.max(.5, +el.value || 3));
-    else if (d.ddl) { const g = (D().log = D().log || {}); g[d.ddl] = Math.max(0, (+g[d.ddl] || 0) + (+el.value || 0)); }
-    else if (d.ddx) { (D().done = D().done || {})[d.ddx] = el.checked ? 1 : 0; }
-    else if (d.ddn) {
-      const needs = {}; D().plan.forEach(p => needs[p.sid] = p.need); needs[d.ddn] = Math.max(0, +el.value || 0);
-      const bases = D().plan; D().plan = makePlan(bases[0].from, needs).map((p, i) => ({ ...p, base: bases[i] ? bases[i].base : p.base }));
-    } else return;
+    const el = e.target, k = el.dataset && el.dataset.dd; if (!k || isReadOnlyLv()) return;
+    D()[k] = k === "hol" ? el.value : Math.min(16, Math.max(.5, +el.value || 3));
+    SIDS.forEach(([sid]) => { const p = D()[sid]; if (p) p.due = finishOn(p.from, (p.ahead || 0) + p.mins); });
     save(); render();
   });
 
   const base = render;
   render = function () {
     base();
-    if (!CURRENT_USER || PORTAL_VIEW !== "student") return;
-    const wb = document.getElementById("app").querySelector(".wb");
-    if (wb) wb.insertAdjacentHTML("afterend", card());
+    if (!CURRENT_USER || PORTAL_VIEW !== "student" || LV !== "final" || DASH_TAB !== "myhrs") return;
+    const pane = document.getElementById("app").querySelector(".dpane");
+    if (pane) pane.insertAdjacentHTML("beforeend", card());
   };
 })();
 </script>
