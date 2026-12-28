@@ -6045,7 +6045,7 @@ document.addEventListener("click", e => {
     root.setAttribute("data-desk", k === "dark" ? "midnight" : "light");
     const vars = (k === "dark"
       ? "--bg:#10141c;--surface:#1a202b;--line:#303949;--ink:#eef1f6;--muted:#a9b3c4;--good:#5fd596;--goodsoft:#1b3a2b;--bad:#ff9a90;--badsoft:#47201d;--warn:#fbbf24;--warnsoft:#3b2d10;color-scheme:dark;"
-      : "--bg:#f5f7fb;--surface:#ffffff;--line:#dbe2ec;--ink:#1e293b;--muted:#556479;--good:#1b6343;--goodsoft:#dcefe1;--bad:#9c241d;--badsoft:#fbe1dc;--warn:#7d4b00;--warnsoft:#fbebb8;color-scheme:light;")
+      : "--bg:#eef1f6;--surface:#ffffff;--line:#dbe2ec;--ink:#1e293b;--muted:#556479;--good:#1b6343;--goodsoft:#dcefe1;--bad:#9c241d;--badsoft:#fbe1dc;--warn:#7d4b00;--warnsoft:#fbebb8;color-scheme:light;")
       + `--accent:${c[1]};--soft:${c[2]};--h1:${k === "dark" ? "#1a202b" : "#1e293b"}`;
     const h = "html[data-in][data-desk]", bar = k === "dark" ? "#151a24" : "#ffffff";
     extra.textContent = `${h}:root,${h} :is(.card,.ph,.t2,a.sc,a.cr,.wb,.hero,.tick,.tp,.lvc,.sc2,.pvbar,.pvpane,.ybtn,#pfm){${vars}}
@@ -6429,6 +6429,40 @@ document.addEventListener("click", e => {
 
   applyTheme();
   if (CURRENT_USER) render();
+})();
+</script>
+<style id="side-portal">
+/* Firm portal layout: navy side menu after login (wide screens) */
+.sidelinks{display:none}
+@media (min-width:900px){
+  html[data-in][data-desk] body{padding-left:230px;background:var(--bg)}
+  html[data-in][data-desk] .nav{position:fixed;left:0;top:0;bottom:0;width:230px;z-index:20;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:6px;overflow-y:auto;padding:calc(20px + env(safe-area-inset-top,0px)) 14px 16px;background:#14233c;border:0;color:#fff;--ink:#fff;--muted:#aab7cf}
+  html[data-in] .nav>.row{flex-direction:column;align-items:flex-start;margin-bottom:14px}
+  html[data-in] .nav>span.row{align-items:stretch;gap:4px;flex:1;margin:0}
+  html[data-in] .nav .brandtx,html[data-in] .nav .brandtx *{color:#fff}
+  html[data-in] .sidelinks{display:flex;flex-direction:column;gap:4px}
+  html[data-in] .nav .sidelinks a,html[data-in] .nav>span.row>.btn:not([hidden]){display:flex;width:100%;justify-content:flex-start;align-items:center;gap:8px;margin:0;padding:11px 12px;border:0;border-radius:8px;box-shadow:none;background:transparent;color:#cdd6e6;font:600 15px/1.3 system-ui,sans-serif;text-align:left;text-decoration:none}
+  html[data-in] .nav .sidelinks a:hover,html[data-in] .nav>span.row>.btn:hover,html[data-in] .nav .sidelinks a[aria-current="page"]{background:#24406e;color:#fff}
+  html[data-in] .nav #usr{order:9;margin-top:auto;align-self:flex-start}
+}
+html[data-in] .nav .btn:empty{display:none !important}
+@media print{html[data-in] body{padding-left:0}.nav{display:none}}
+</style>
+<script>
+(function () {
+  var nav = document.querySelector(".nav"), box = nav && nav.querySelector(":scope > span.row");
+  if (!box) return;
+  var m = document.createElement("div");
+  m.className = "sidelinks"; m.setAttribute("role", "navigation");
+  m.innerHTML = '<a href="#">🏠 Dashboard</a><a href="#papers">📄 Question papers</a><a href="#doubts">💬 Doubts</a><a href="#profile">🏅 Results and profile</a>';
+  box.insertBefore(m, box.firstChild);
+  var mark = function () {
+    var now = location.hash.replace("#", "");
+    m.querySelectorAll("a").forEach(function (a) {
+      if (a.getAttribute("href").slice(1) === now) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    });
+  };
+  addEventListener("hashchange", mark); mark();
 })();
 </script>
 </body>
