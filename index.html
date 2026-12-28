@@ -5826,5 +5826,56 @@ document.addEventListener("click", e => {
   };
 })();
 </script>
+<script>
+/* ===== CA Connect theme picker: Study Desk (default) plus other choices, saved on the device ===== */
+(function () {
+  "use strict";
+  const KEY = "cafp-desk";
+  // id: [name, page, top bar, wood edge, panel, line, soft]
+  const T = {
+    desk: ["Study Desk (default)", "#1F3440", "#172933", "#B57A46"],
+    midnight: ["Midnight Blue", "#1B2240", "#121831", "#7C8FE0", "#27305A", "#46517F", "#2F3968"],
+    forest: ["Forest Green", "#1F3B30", "#152B22", "#B98F52", "#2B4D40", "#496C5E", "#345A4B"],
+    maroon: ["Maroon", "#47242C", "#341920", "#C9925A", "#58313A", "#7A4E58", "#663A45"],
+    light: ["Light", "#EEF1F4", "#FFFFFF", "#B57A46", "#FFFFFF", "#D5DCE2", "#E3E9EE"]
+  };
+  const dark = Object.entries(T).filter(([k]) => k !== "desk").map(([k, t]) => {
+    const h = `html[data-desk="${k}"]`, light = k === "light";
+    return `${h}:root{--bg:${t[1]};--surface:${t[4]};--line:${t[5]};--soft:${t[6]};--h1:${t[1]}${light ? ";--ink:#1F3440;--muted:#52616B;--accent:#854720;--good:#1B6343;--goodsoft:#DCEFE1;--bad:#9C241D;--badsoft:#FBE1DC;--warn:#7D4B00;--warnsoft:#FBEBB8;color-scheme:light" : ""}}
+    ${h} .nav,${h} .dtabs,${h} #gate .lg-top,${h} #gate .lg-foot{background:${t[2]};border-color:${t[3]}}
+    ${h} :is(.wb,.hero,.gtop,.lside,#gate .ax-card){border-bottom-color:${t[3]}}
+    ${h} #gate{background:${t[1]};color:var(--ink)}
+    ${h} :is(.gtop,.lside){background:${light ? "#1F3440" : t[1]}}
+    ${h} .dtab.on{box-shadow:inset 0 -4px 0 ${t[3]}}
+    ${light ? `${h} .brandtx small,${h} #gate :is(.lg-bn small,.lg-top-r,.lg-foot,.lg-p){color:#52616B}
+    ${h} #gate :is(.lg-bn b,.lg-h){color:#1F3440}${h} #gate .lg-eyebrow{color:#854720}${h} .dtab.on{background:#EFE6CC}` : ""}`;
+  }).join("\n");
+  const css = document.createElement("style");
+  css.textContent = dark + `
+  html [data-a="themepanel"]{display:inline-flex}
+  .dk{display:flex;align-items:center;gap:10px;width:100%;margin-top:8px;text-align:left}
+  .dk i{width:20px;height:20px;border-radius:50%;border:3px solid;flex:none}`;
+  document.head.appendChild(css);
+
+  const read = () => { try { const k = localStorage.getItem(KEY); return T[k] ? k : "desk"; } catch (e) { return "desk"; } };
+  let cur = read();
+  function apply() {
+    if (cur === "desk") document.documentElement.removeAttribute("data-desk");
+    else document.documentElement.setAttribute("data-desk", cur);
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = T[cur][1];
+  }
+  themePanel = function () {
+    return `<strong>Colour theme</strong>${Object.entries(T).map(([k, t]) => `<button type="button" class="btn g dk" data-desk-pick="${k}" aria-pressed="${k === cur}"><i style="background:${t[1]};border-color:${t[3]}"></i>${t[0]}${k === cur ? " ✓" : ""}</button>`).join("")}`;
+  };
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-desk-pick]"); if (!b) return;
+    cur = b.dataset.deskPick;
+    try { localStorage.setItem(KEY, cur); } catch (er) {}
+    apply();
+    const p = b.parentElement; p.innerHTML = themePanel();
+  });
+  apply();
+})();
+</script>
 </body>
 </html>
