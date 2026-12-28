@@ -1853,7 +1853,7 @@ const DB = (() => {
     if (!name) throw new Error("Enter full name.");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw new Error("Enter a valid email ID.");
     if (!password || password.length < 6) throw new Error("Password must be at least 6 characters.");
-    role = ["admin", "teacher", "student"].includes(role) ? role : "student";
+    role = ["teacher", "student"].includes(role) ? role : "student";
     level = ["found", "inter", "final"].includes(level) ? level : "final";
 
     if (mode === "cloud" && sb) {
@@ -2723,7 +2723,6 @@ function vAdminPortal() {
           <select id="au-role">
             <option value="student">Student</option>
             <option value="teacher">Teacher / Faculty</option>
-            <option value="admin">Admin</option>
           </select>
         </label>
         <label class="lvf"><strong>CA Level</strong>
@@ -3891,13 +3890,6 @@ function vAbc() {
   let h = banner() + `<a class="btn g back" href="#">← Back to dashboard</a>
   <div class="ph"><div class="ttl"><div class="em">🧭</div><div><div class="tag">${esc(LVL[lv].n)} · Day-Before-Exam &amp; Study Priority</div><h1>ABC Analysis (Scanned Last ${scan ? scan.labels.length : 5} Attempt PYQs)</h1></div></div></div>`;
 
-  h += `<div class="card" role="note" style="border-left:5px solid var(--accent)">
-    <div style="font-weight:700;margin-bottom:6px">🌿 A gentle note before you begin</div>
-    <p style="margin:0 0 8px;max-width:75ch">ABC analysis is not an exact science. What feels like a "C" chapter to one student may be another's strongest scoring area, because every preparation journey is different.</p>
-    <p style="margin:0 0 8px;max-width:75ch">The analysis here is built entirely on ICAI's questions and marking pattern. Treat it as a map to start from, and then draw your own, concept by concept and question by question.</p>
-    <p style="margin:0;font-weight:600">The best ABC analysis is the one that knows you.</p>
-  </div>`;
-
   // Level Switcher across all CA levels
   h += `<div class="row" style="margin-bottom:8px">${ORDER.map(l => `<button class="btn ${l === lv ? "" : "g"}" data-x="abclv" data-lv="${l}">${LVL[l].ic} ${LVL[l].n}</button>`).join("")}</div>`;
   // Paper Tabs
@@ -4629,7 +4621,7 @@ document.addEventListener("click", async e => {
   else if (a === "go") {
     if (!LVT || !isOpen(LVT.lv)) return;
     const lv = LVT.lv, ro = isReadOnlyLv(lv);
-    if (!LVT.att) { const er = $("#lverr"); if (er) er.textContent = "Please select your attempt for " + LVL[lv].n + "."; return; }
+    if (!LVT.att && !(CURRENT_USER && CURRENT_USER.role === "admin")) { const er = $("#lverr"); if (er) er.textContent = "Please select your attempt for " + LVL[lv].n + "."; return; }
     const att = LVT.att, ex = (!ro && $("#lvdate") && $("#lvdate").value) || LVT.exam || attDefDate(lv, att);
     closeLvl();
     setCfg(lv); S = fresh();
@@ -5141,7 +5133,7 @@ async function startApp(u, freshLogin) {
 
   // Ask for the attempt only if it has never been chosen. Once saved, go straight to the dashboard.
   // (It can still be changed any time from the 🎯 level/attempt button at the top.)
-  if (!S.att) {
+  if (!S.att && u.role !== "admin") {
     openLvl(u.role === "student", false);
   } else {
     const unreadUrgent = unreadAnnouncements().filter(a => a.urgent !== false);
@@ -5834,100 +5826,54 @@ document.addEventListener("click", e => {
 })();
 </script>
 <script>
-/* ===== Theme picker: System Default (light), Light, Dark. Saved on the device ===== */
+/* ===== CA Connect theme picker: Study Desk (default) plus other choices, saved on the device ===== */
 (function () {
   "use strict";
-  const KEY = "cafp-theme";
-  const MODES = { system: "System Default", light: "Light", dark: "Dark" };
-  // colour id: [name, accent]; the first one in each list is that mode's default
-  const COLOURS = {
-    light: { ocean: ["Ocean Blue", "#1D5FA8"], sage: ["Sage Green", "#2F6B4F"], plum: ["Soft Plum", "#6B3A7D"] },
-    dark: { sky: ["Sky Blue", "#8DB8F0"], mint: ["Mint", "#7FD1A8"], amber: ["Warm Amber", "#E8BE6A"] }
+  const KEY = "cafp-desk";
+  // id: [name, page, top bar, wood edge, panel, line, soft]
+  const T = {
+    desk: ["Study Desk (default)", "#1F3440", "#172933", "#B57A46"],
+    midnight: ["Midnight Blue", "#1B2240", "#121831", "#7C8FE0", "#27305A", "#46517F", "#2F3968"],
+    forest: ["Forest Green", "#1F3B30", "#152B22", "#B98F52", "#2B4D40", "#496C5E", "#345A4B"],
+    maroon: ["Maroon", "#47242C", "#341920", "#C9925A", "#58313A", "#7A4E58", "#663A45"],
+    light: ["Light", "#EEF1F4", "#FFFFFF", "#B57A46", "#FFFFFF", "#D5DCE2", "#E3E9EE"]
   };
-  const BASE = {
-    light: { bg: "#F5F7FA", surface: "#FFFFFF", ink: "#1E293B", muted: "#526075", line: "#DCE3EC", good: "#1B6343", goodsoft: "#DCEFE1", bad: "#9C241D", badsoft: "#FBE1DC", warn: "#7D4B00", warnsoft: "#FBEBB8", on: "#FFFFFF" },
-    dark: { bg: "#12151C", surface: "#1B202A", ink: "#E8ECF3", muted: "#A3AEC0", line: "#2E3645", good: "#6FD9A2", goodsoft: "#1B3A2B", bad: "#FF9F95", badsoft: "#47201D", warn: "#FFD36B", warnsoft: "#3B2D10", on: "#10141C" }
-  };
+  const dark = Object.entries(T).filter(([k]) => k !== "desk").map(([k, t]) => {
+    const h = `html[data-desk="${k}"]`, light = k === "light";
+    return `${h}:root{--bg:${t[1]};--surface:${t[4]};--line:${t[5]};--soft:${t[6]};--h1:${t[1]}${light ? ";--ink:#1F3440;--muted:#52616B;--accent:#854720;--good:#1B6343;--goodsoft:#DCEFE1;--bad:#9C241D;--badsoft:#FBE1DC;--warn:#7D4B00;--warnsoft:#FBEBB8;color-scheme:light" : ""}}
+    ${h} .nav,${h} .dtabs,${h} #gate .lg-top,${h} #gate .lg-foot{background:${t[2]};border-color:${t[3]}}
+    ${h} :is(.wb,.hero,.gtop,.lside,#gate .ax-card){border-bottom-color:${t[3]}}
+    ${h} #gate{background:${t[1]};color:var(--ink)}
+    ${h} :is(.gtop,.lside){background:${light ? "#1F3440" : t[1]}}
+    ${h} .dtab.on{box-shadow:inset 0 -4px 0 ${t[3]}}
+    ${light ? `${h} .brandtx small,${h} #gate :is(.lg-bn small,.lg-top-r,.lg-foot,.lg-p){color:#52616B}
+    ${h} #gate :is(.lg-bn b,.lg-h){color:#1F3440}${h} #gate .lg-eyebrow{color:#854720}${h} .dtab.on{background:#EFE6CC}` : ""}`;
+  }).join("\n");
   const css = document.createElement("style");
+  css.textContent = dark + `
+  html [data-a="themepanel"]{display:inline-flex}
+  .dk{display:flex;align-items:center;gap:10px;width:100%;margin-top:8px;text-align:left}
+  .dk i{width:20px;height:20px;border-radius:50%;border:3px solid;flex:none}`;
   document.head.appendChild(css);
 
-  let cur = { mode: "system", colour: "" };
-  try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && MODES[v.mode]) cur = v; } catch (e) {}
-
-  // the theme works only after sign-in; the login page keeps its original look
-  const signedIn = () => !document.getElementById("gate") && typeof CURRENT_USER !== "undefined" && !!CURRENT_USER;
-
+  const read = () => { try { const k = localStorage.getItem(KEY); return T[k] ? k : "desk"; } catch (e) { return "desk"; } };
+  let cur = read();
   function apply() {
-    const mode = cur.mode === "dark" ? "dark" : "light"; // System Default is always light
-    const list = COLOURS[mode];
-    const key = cur.mode !== "system" && list[cur.colour] ? cur.colour : Object.keys(list)[0];
-    const accent = list[key][1], b = BASE[mode];
-    const vars = Object.entries(b).map(([k, v]) => `--${k}:${v}`).join(";")
-      + `;--accent:${accent};--soft:color-mix(in srgb,${accent} 12%,${b.surface});--h1:${accent};color-scheme:${mode}`;
-    const h = "html[data-desk]";
-    css.textContent = `
-    ${h}:root{${vars}}
-    ${h} :is(.card,.ph,.t2,a.sc,a.cr,.wb,.hero,.tick,.tp,.lvc,.sc2,.pvbar,.pvpane,.ybtn,#gate .ax-card){${vars};background:var(--surface);color:var(--ink);border-color:var(--line)}
-    ${h} :is(.nav,.dtabs,.gtop,.lside,#gate .lg-top,#gate .lg-foot){background:var(--surface);color:var(--ink);border-color:var(--line)}
-    ${h} :is(.gtop,.lside) :is(h1,.gq,p,li){color:var(--ink)}
-    ${h} :is(.nav,.gtop,.lside,.wb,.hero,#gate .lg-top,#gate .ax-card){border-bottom:4px solid var(--accent)}
-    ${h} #gate{background:var(--bg);color:var(--ink)}
-    ${h} #gate :is(.lg-bn b,.lg-h){color:var(--ink)}
-    ${h} #gate :is(.lg-bn small,.lg-top-r,.lg-foot,.lg-p),${h} .brandtx small{color:var(--muted)}
-    ${h} #gate .lg-eyebrow{color:var(--accent)}
-    ${h} #gate :is(.ax-f>span.l,.ax-chk,.lg-list li){color:var(--ink)}
-    ${h} #gate .ax-in :is(input,select){background:var(--surface);color:var(--ink);border-color:var(--line)}
-    ${h} #gate :is(.ax-eye,.ax-lnk){color:var(--accent)}
-    ${h} #gate .ax-btn{background:var(--accent);color:var(--on);box-shadow:none}
-    ${h} .btn:not(.g),${h} .dtab.on,${h} .dtab.on:hover{background:var(--accent);color:var(--on)}
-    ${h} .dtab.on{box-shadow:none}
-    ${h} .tp :is(.dk,.dk:hover){display:flex;align-items:center;gap:10px;width:100%;margin-top:8px;text-align:left}
-    ${h} [data-a="themepanel"]{display:inline-flex}
-    ${h} .dk i{width:18px;height:18px;border-radius:50%;flex:none}`;
-    const on = signedIn();
-    if (on) document.documentElement.setAttribute("data-desk", mode);
-    else document.documentElement.removeAttribute("data-desk");
-    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = on ? b.surface : "#1F3440";
-    return key;
+    if (cur === "desk") document.documentElement.removeAttribute("data-desk");
+    else document.documentElement.setAttribute("data-desk", cur);
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = T[cur][1];
   }
-
-  const btn = (attr, val, label, on, dot) =>
-    `<button type="button" class="btn g dk" ${attr}="${val}" aria-pressed="${on}">${dot ? `<i style="background:${dot}"></i>` : ""}${label}${on ? " ✓" : ""}</button>`;
-
   themePanel = function () {
-    const key = apply();
-    let h = `<strong>Theme</strong>` + Object.entries(MODES).map(([k, n]) => btn("data-mode-pick", k, n, k === cur.mode)).join("");
-    if (cur.mode !== "system") {
-      h += `<div style="margin-top:14px"><strong>Suggested colours for ${MODES[cur.mode]}</strong></div>`
-        + Object.entries(COLOURS[cur.mode]).map(([k, c]) => btn("data-colour-pick", k, c[0], k === key, c[1])).join("");
-    }
-    return h;
+    return `<strong>Colour theme</strong>${Object.entries(T).map(([k, t]) => `<button type="button" class="btn g dk" data-desk-pick="${k}" aria-pressed="${k === cur}"><i style="background:${t[1]};border-color:${t[3]}"></i>${t[0]}${k === cur ? " ✓" : ""}</button>`).join("")}`;
   };
-
   document.addEventListener("click", e => {
-    const b = e.target.closest("[data-mode-pick],[data-colour-pick]"); if (!b) return;
-    const panel = b.parentElement;
-    if (b.dataset.modePick) cur = { mode: b.dataset.modePick, colour: "" };
-    else cur.colour = b.dataset.colourPick;
-    try { localStorage.setItem(KEY, JSON.stringify(cur)); } catch (er) {}
-    panel.innerHTML = themePanel();
-  });
-
-  let was = false;
-  function sync() {
-    const now = signedIn();
-    if (now === was) return;
-    was = now;
+    const b = e.target.closest("[data-desk-pick]"); if (!b) return;
+    cur = b.dataset.deskPick;
+    try { localStorage.setItem(KEY, cur); } catch (er) {}
     apply();
-    const p = document.getElementById("tp"); if (!p) return;
-    if (!now) { p.hidden = true; return; }
-    // first sign-in on this device: show the theme options once
-    let saved = true;
-    try { saved = !!localStorage.getItem(KEY); if (!saved) localStorage.setItem(KEY, JSON.stringify(cur)); } catch (e) {}
-    if (!saved) { p.hidden = false; p.innerHTML = themePanel(); }
-  }
-  new MutationObserver(sync).observe(document.body, { childList: true, subtree: true });
-  sync();
+    const p = b.parentElement; p.innerHTML = themePanel();
+  });
+  apply();
 })();
 </script>
 </body>
