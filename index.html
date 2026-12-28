@@ -1803,6 +1803,34 @@ const DB = (() => {
     }
   }
 
+  async function updateOwnDetails(name, batch) {
+    if (mode === "cloud" && sb) {
+      const { error } = await sb.rpc("update_own_profile", { p_name: name, p_batch: batch });
+      if (error) throw new Error(/update_own_profile/.test(error.message) ? "Editing is not switched on yet. Ask the admin to run update-profile.sql in Supabase." : error.message);
+      return true;
+    }
+    const u = await getSessionUser();
+    const all = localAccs(), a = u && all[u.email.toLowerCase()];
+    if (!a) throw new Error("Account not found.");
+    a.name = name; a.batch = batch; saveLocalAccs(all);
+    u.name = name; u.batch = batch;
+    try {
+      if (LS.getItem("cafp-user")) LS.setItem("cafp-user", JSON.stringify(u));
+      if (sessionStorage.getItem("cafp-user")) sessionStorage.setItem("cafp-user", JSON.stringify(u));
+    } catch (e) {}
+    return true;
+  }
+  async function verifyPassword(email, password) {
+    if (mode === "cloud" && sb) {
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) throw new Error(/invalid login/i.test(error.message) ? "Your current password is incorrect." : error.message);
+      return true;
+    }
+    const a = localAccs()[email.toLowerCase()];
+    if (!a || await hashPw(password, a.salt) !== a.hash) throw new Error("Your current password is incorrect.");
+    return true;
+  }
+
   async function changeOwnPassword(newPassword) {
     { const pp = pwProblem(newPassword); if (pp) throw new Error(pp); }
     if (mode === "cloud" && sb) {
@@ -2257,6 +2285,8 @@ const DB = (() => {
     getSessionUser,
     signOut,
     changeOwnPassword,
+    updateOwnDetails,
+    verifyPassword,
     listUsers,
     provisionUser,
     updateUser,
@@ -5698,7 +5728,7 @@ document.addEventListener("click", e => {
   try {
     await Promise.race([LS.ready, new Promise(ok => setTimeout(ok, 400))]);
     const isRecovery = /type=recovery/.test(location.hash);
-    DB.onPasswordRecovery(() => showGate({ view: "recovery" }));
+    DB.onPasswordRecovery(() => { if (!window.pfResetting) showGate({ view: "recovery" }); });
     await DB.initCloud();
     DB.ensureDefaultAdmin();
     // Session ended elsewhere (logout in another tab, expired/revoked token): return to the login page
@@ -6242,7 +6272,11 @@ document.addEventListener("click", e => {
     h += sec("Personal details",
       row("👤", "Name", esc(u.name || mail)) + row("🔖", "Username", esc(u.username || mail.split("@")[0])) + row("✉️", "Email", esc(mail)) +
       row("ℹ️", "About", `<input type="text" id="pfabout" maxlength="140" placeholder="Write something about yourself" value="${esc(mine("about"))}">`) +
-      row("🛡️", "Account type", role) + (u.batch ? row("👥", "Batch", esc(u.batch)) : ""));
+      row("🛡️", "Account type", role) + (u.batch ? row("👥", "Batch", esc(u.batch)) : "") +
+      row("✏️", "Name and batch", `<button type="button" class="btn g sm" id="pfedit">Edit details</button>`));
+    h += sec("Password",
+      row("🔑", "Know your current password", `<button type="button" class="btn g sm" id="pfpw">Change password</button>`) +
+      row("📧", "Forgot it", `<button type="button" class="btn g sm" id="pfforgot">Forgot password</button>`));
     if (student()) {
       const t = stat(SUBJ.flatMap(x => chIds(x[0])));
       h += sec("Exam",
@@ -6262,6 +6296,61 @@ document.addEventListener("click", e => {
       row("🎨", "Theme", `${v.mode === "system" ? "System default" : v.mode === "dark" ? "Dark" : "Light"}, ${COL[kind(v)][v[kind(v)]][0]} <button type="button" class="btn g sm" id="pftheme">Change</button>`) +
       row("☁️", "Data", DB.isCloud() ? "Cloud sync" : "Saved on this device"));
     return h + `</div><button type="button" class="btn pf-out" id="pfout">Sign out</button></div>`;
+  }
+
+  const field = (id, label, type, value = "", extra = "") => `<label class="lvf"><strong>${label}</strong><input type="${type}" id="${id}" value="${esc(value)}" ${extra}></label>`;
+  function dialog(title, body, action, onSave) {
+    const old = $("#setupm"); if (old) old.remove();
+    const m = document.createElement("div");
+    m.id = "setupm";
+    m.innerHTML = `<div class="lvc"><div class="gbody lvb"><h2>${title}</h2>${body}
+      <p class="gmsg err" id="dlgerr" role="alert"></p>
+      <div class="row"><button type="button" class="btn" id="dlgok">${action}</button><button type="button" class="btn g" id="dlgno">Cancel</button></div></div></div>`;
+    document.body.appendChild(m);
+    $("#dlgno").onclick = () => m.remove();
+    $("#dlgok").onclick = async () => {
+      const b = $("#dlgok"); b.disabled = true; $("#dlgerr").textContent = "";
+      try { const done = await onSave(); m.remove(); render(); if (done && $("#pfmsg")) $("#pfmsg").textContent = done; }
+      catch (err) { $("#dlgerr").textContent = err.message || "Something went wrong. Try again."; b.disabled = false; }
+    };
+  }
+  const newPwFields = () => field("dlgp1", "New password (at least 8 characters, letters and numbers)", "password", "", 'autocomplete="new-password"') + field("dlgp2", "Confirm new password", "password", "", 'autocomplete="new-password"');
+  const newPw = () => { const a = $("#dlgp1").value; if (a !== $("#dlgp2").value) throw new Error("The two new passwords do not match."); if (a.length < 8 || !/[A-Za-z]/.test(a) || !/\d/.test(a)) throw new Error("Password must be at least 8 characters and include a letter and a number."); return a; };
+
+  function editDetails() {
+    const u = CURRENT_USER;
+    dialog("Edit details",
+      field("dlgname", "Full name", "text", u.name || "", 'maxlength="60"') +
+      field("dlgbatch", "Batch", "text", u.batch || "", 'maxlength="40"') +
+      field("dlgabout", "About", "text", mine("about"), 'maxlength="140"'),
+      "Save changes", async () => {
+        const name = $("#dlgname").value.trim(), batch = $("#dlgbatch").value.trim(), about = $("#dlgabout").value.trim();
+        if (name.length < 2) throw new Error("Enter your full name.");
+        if (name !== u.name || batch !== (u.batch || "")) { await DB.updateOwnDetails(name, batch); u.name = name; u.batch = batch; }
+        keep("about", about);
+        return "Details saved.";
+      });
+  }
+  function changePassword() {
+    dialog("Change password", field("dlgold", "Current password", "password", "", 'autocomplete="current-password"') + newPwFields(),
+      "Change password", async () => {
+        const next = newPw();
+        await DB.verifyPassword(CURRENT_USER.email, $("#dlgold").value);
+        await DB.changeOwnPassword(next);
+        return "Password changed.";
+      });
+  }
+  async function forgotPassword() {
+    const email = CURRENT_USER.email;
+    if (!confirm("Send a password reset code to " + email + "?")) return;
+    try { await DB.requestPasswordReset(email); } catch (err) { $("#pfmsg").textContent = err.message; return; }
+    dialog("Reset password", `<p class="note">Enter the code sent to ${esc(email)}.</p>` + field("dlgcode", "Code from email", "text", "", 'inputmode="numeric" autocomplete="one-time-code"') + newPwFields(),
+      "Reset password", async () => {
+        const next = newPw();
+        window.pfResetting = true;
+        try { await DB.resetPasswordWithCode(email, $("#dlgcode").value, next); } finally { window.pfResetting = false; }
+        return "Password changed.";
+      });
   }
 
   function mountProfile() {
@@ -6293,6 +6382,9 @@ document.addEventListener("click", e => {
   document.addEventListener("click", async e => {
     const t = e.target, v = CURRENT_USER && look();
     if (t.closest("#pfbtn")) { go("profile"); return; }
+    if (t.closest("#pfedit")) { editDetails(); return; }
+    if (t.closest("#pfpw")) { changePassword(); return; }
+    if (t.closest("#pfforgot")) { forgotPassword(); return; }
     if (t.closest("#pfout")) { if (confirm("Sign out of CA Connect?")) { await DB.signOut(); location.reload(); } return; }
     if (t.closest("#pftheme")) { const p = $("#tp"); p.innerHTML = themePanel(); p.hidden = false; return; }
     if (t.closest("#pfnophoto")) { keep("photo", ""); refreshPhoto(); return; }
