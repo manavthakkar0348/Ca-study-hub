@@ -3611,14 +3611,87 @@ function revChapter(c) {
   return `<div class="card"><h2>Revision of ${esc(revName(c))}</h2><div class="rv3">${[0, 1, 2].map(q => `<label class="${revOn(c.id, q) ? "on" : ""}">${revBox(c.id, q, revName(c))}<span><strong>Revision ${q + 1}</strong><br><span class="note">${revOn(c.id, q) ? "Completed " + shortDate(revOn(c.id, q)) : "Mark complete"}</span></span></label>`).join("")}</div></div>`;
 }
 
+const LDR_ROWS = [["Analysis of FS", "1 2 3 5 6", "", "1 2 3", "", ""], ["Intro to Ind AS & Sch III", "", "1 6 8", "1", "", ""], ["Conceptual Framework", "", "1 3 4", "1 2 3 5 6", "", ""], ["Ind AS 1", "", "11 14 13 20 25", "1 2 3", "", ""], ["Ind AS 2", "", "8 16 19 21", "4 5 6 7", "", ""], ["Ind AS 7", "", "6 11 12 17 19", "1 3 5 7", "", ""], ["Ind AS 8", "", "17 18 19", "1 2 3 4", "", ""], ["Ind AS 10", "", "4 15 16 21", "2 3 4 5 6 7", "", ""], ["Ind AS 12", "", "2 3 4 5 9 15 16 18 19 20A 20B 20C", "2 5 6 7 8", "1", ""], ["Ind AS 16", "", "1 8 12 13 19 22 24", "2 4 8", "", ""], ["Ind AS 19", "", "2 3 6 15 24 32 33", "2 3 5", "", ""], ["Ind AS 20", "", "4 5 11 14 15 17 18", "1 3 4 5", "", ""], ["Ind AS 21", "", "8 11 12 14 15 16", "3 4 5", "", ""], ["Ind AS 23", "", "13 14 15 16 17", "1 2 3 4 5", "1", ""], ["Ind AS 24", "", "2 3 4 6 8", "2 3 4", "", ""], ["Ind AS 33", "", "7 9 10 12 13 14 15 19 21 22 23", "3 5 6", "", ""], ["Ind AS 34", "", "4 7 10 11", "1 2 3 4 5", "", ""], ["Ind AS 36", "", "10 11 21 23 24 32 33 34", "2 4", "", ""], ["Ind AS 37", "", "15 18", "1 6 7 8", "", ""], ["Ind AS 38", "", "3 6 8 12 27", "1 2 3 5 6 7", "", ""], ["Ind AS 40", "", "9 10", "1 2 3 5", "", ""], ["Ind AS 41", "", "4 6 7 9", "1 2 3 5", "", ""], ["Ind AS 101", "", "15 16 17 22 23", "1 2 7 8 9 10", "", ""], ["Ind AS 105", "", "2 3 7 8 9", "1 3 5 6", "1 2", ""], ["Ind AS 108", "", "11 12 14", "1 2 3", "", ""], ["Ind AS 113", "", "4 5 7 8", "1", "", ""], ["Ind AS 115", "", "8 9 22 23 26 31 32 34 35 39 40 55 56 65 68 72 75 79 80 81 82 83", "1 1A 3 4 5 6 7 9 13 14", "", ""], ["Ind AS 116", "", "31 32 34 35 37 38 45 46 54 55", "1 2 3 5 6 7 8 9 10", "", ""], ["Ind AS 102", "", "2 6 7 10 11 17 21 22 23 24", "1 2 3 5 6 7 8 9", "", ""], ["Ind AS 103", "", "11 20 34 36 37 38 40 41 42 49 50 52 53", "1 4 5 6 7 8 9 10", "", "Also the solved example on the Concentration Test in the concept book."], ["Ind AS 110", "", "34 42 43 48 52 53 54 58 59 64 65 66 67 69 70 71", "4 5 9 10 12 13 14 15", "", ""], ["Ind AS 111", "", "21 22 23 24 25", "2 3 4", "", ""], ["Ind AS 28", "", "12 13 14 15 18", "1 2 4", "", ""], ["Financial Instruments", "", "29 33 36 39 40 51 98 99 100 101 104 113 115 116 117 118 120 121 122 123 125 126", "1 4 5 6 7 8 9 10 11 12 14 17 19 20 21 22 23 24 25 26 27 28", "1 2 3", ""], ["Ethics & Technology", "", "", "", "", "Practise all questions once."], ["Common Pool", "", "", "", "", "Already marked in the respective chapters."]];
+/* ---------- LDR list: CA Aakash Kandoi, FR (list for Nov 2026 onwards) ---------- */
+/* Fields: topic, case studies, illustrations, questions, solved examples, note */
+const LDR_OLD = {
+  "Ind AS 116": ["Ind AS 116", "", "31 32 34 35 37 38 45 46 59 60", "1 2 3 5 6 7 8 9", "", ""],
+  "Financial Instruments": ["Financial Instruments", "", "29 33 36 39 40 51 99 100 101 102 105 114 116 117 118 119 121 122 123 124 126 127", "1 4 5 6 7 8 9 10 11 12 14 17 19 20 21 22 23 24 25", "1 2 3", ""]
+};
+const LDR_RED = { "Ind AS 10": "7", "Ind AS 12": "7 8", "Ind AS 34": "3 4 5", "Ind AS 36": "4", "Ind AS 115": "1A", "Ind AS 116": "10", "Ind AS 102": "7 8 9", "Ind AS 110": "12 13 14 15", "Ind AS 111": "4", "Ind AS 28": "4", "Financial Instruments": "26 27 28" };
+function ldrView() {
+  const ed = S.ldrEd || "9", done = S.ldr || {}, off = isReadOnlyLv() ? " disabled" : "";
+  let total = 0, got = 0;
+  const body = LDR_ROWS.map(base => {
+    let r = base; const name = base[0], old = ed === "7" && LDR_OLD[name];
+    if (old) r = old;
+    else if (ed !== "9" && name === "Ind AS 16") r = [name, "", "1 8 12 13 19 23 25", "2 4 8", "", ""];
+    let n = 0, d = 0;
+    const groups = ["Case studies", "Illustrations", "Questions", "Solved examples"].map((label, i) => {
+      if (!r[i + 1]) return "";
+      return `<p style="margin:10px 0 4px"><strong>${label}</strong></p><div style="display:flex;flex-wrap:wrap;gap:6px">${r[i + 1].split(" ").map(q => {
+        const k = (old ? "old|" : "") + name + "|" + i + "|" + q, on = !!done[k], red = ed === "8" && i === 2 && (LDR_RED[name] || "").split(" ").includes(q);
+        n++; if (on) d++;
+        return `<label style="display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:8px;padding:6px 9px;${red ? "color:var(--bad);font-weight:700" : ""}"><input type="checkbox" data-ldr="${esc(k)}"${on ? " checked" : ""}${off}>${q}${red ? "*" : ""}</label>`;
+      }).join("")}</div>`;
+    }).join("");
+    total += n; got += d;
+    return `<details class="card"><summary><strong>${esc(name)}</strong> <span class="pill ldr-n">${n ? d + "/" + n : "See note"}</span></summary>${groups}${r[5] ? `<p class="note">${esc(r[5])}</p>` : ""}</details>`;
+  }).join("");
+  return `<div class="card"><h2>LDR questions by CA Aakash Kandoi</h2>
+    <label class="note">My book edition <select id="ldrEd"${off}>${[["9", "Edition 9"], ["8", "Edition 8"], ["7", "Edition 6 or 7"]].map(o => `<option value="${o[0]}"${o[0] === ed ? " selected" : ""}>${o[1]}</option>`).join("")}</select></label>
+    <p><strong id="ldrTot">${got} of ${total}</strong> done</p>
+    <p class="note">Also practise the Jan 2026, May 2026 and Nov 2026 RTPs.${ed === "8" ? " * marks questions from the additional file (Edition 8 to 9)." : ""}${ed !== "9" ? " Refer to the faculty’s additional questions PDF too." : ""}</p></div>${body}`;
+}
+document.addEventListener("change", e => {
+  if (isReadOnlyLv()) return;
+  if (e.target.id === "ldrEd") { S.ldrEd = e.target.value; xsave(); render(); return; }
+  const k = e.target.dataset && e.target.dataset.ldr;
+  if (!k) return;
+  S.ldr = S.ldr || {};
+  if (e.target.checked) S.ldr[k] = 1; else delete S.ldr[k];
+  xsave();
+  const card = e.target.closest("details"), all = card.querySelectorAll("[data-ldr]");
+  card.querySelector(".ldr-n").textContent = card.querySelectorAll("[data-ldr]:checked").length + "/" + all.length;
+  const every = document.querySelectorAll("#app [data-ldr]");
+  $("#ldrTot").textContent = document.querySelectorAll("#app [data-ldr]:checked").length + " of " + every.length;
+});
+
+/* ---------- FR 15 Days Planner by CA Aakash Kandoi (Nov 2026 onwards) ---------- */
+const P15 = "Intro to Ind AS & Sch III:1,Ind AS 16:6,Ind AS 38:3|Ind AS 40:2.5,Ind AS 36:6,Ind AS 41:2.5|Ind AS 105:2.5,Ind AS 2:2,Ind AS 12:6|Financial Instruments:10|Financial Instruments:10|Ind AS 102:7,Ind AS 20:2,Ind AS 1:1.5|Ind AS 103:10|Ind AS 110:10|Ind AS 111:2.5,Ind AS 28:2.5,Buffer to practise big questions of Business Combination & CFS:5|Ind AS 116:9,Ind AS 108:1.5|Ind AS 115:9,Ind AS 34:1.5|Ind AS 19:4,Ind AS 23:3,Ind AS 8:2,Ind AS 24:1|Ind AS 33:6,Ind AS 10:1.5,Ind AS 37:1.5,Ind AS 113:1.5|Ind AS 7:4,Ind AS 21:3,Ind AS 101:3.5|Common Pool:3,Analysis of FS:3,Ethics & Technology:3,Conceptual Framework:1".split("|").map(d => d.split(",").map(t => t.split(":")));
+const p15Sum = a => Math.round(a.reduce((x, y) => x + (+y || 0), 0) * 10) / 10;
+function p15Totals() {
+  const p = S.p15 || {}, all = P15.flat(), keys = P15.flatMap((d, i) => d.map((t, j) => i + "-" + j));
+  return `${keys.filter(k => p[k] && p[k].d).length} of ${all.length} topics done · ${p15Sum(keys.map(k => p[k] && p[k].h))} actual hrs of ${p15Sum(all.map(t => t[1]))} estimated`;
+}
+function p15View() {
+  const p = S.p15 || {}, off = isReadOnlyLv() ? " disabled" : "";
+  return `<div class="card"><h2>FR 15 Days Planner by CA Aakash Kandoi</h2><p><strong id="p15Tot">${p15Totals()}</strong></p><p class="note">After Day 15: quick overview and mock test.</p></div>` + P15.map((day, i) => `<details class="card" data-day="${i}"${OPENT.has("p15-" + i) ? " open" : ""} ontoggle="TOP(this,'p15-${i}')"><summary><strong>Day ${i + 1}</strong> <span class="pill">${p15Sum(day.map(t => t[1]))} hrs</span></summary>${day.map((t, j) => {
+    const k = i + "-" + j, v = p[k] || {};
+    return `<div style="padding:10px 0;border-bottom:1px solid var(--line)"><label style="display:flex;gap:8px"><input type="checkbox" data-p15="${k}" data-f="d"${v.d ? " checked" : ""}${off}><span><strong>${esc(t[0])}</strong> · est. ${t[1]} hrs</span></label><div class="row" style="margin-top:6px"><input type="number" min="0" step="0.5" placeholder="Actual hrs" style="width:110px" data-p15="${k}" data-f="h" value="${esc(v.h || "")}"${off}><input type="text" placeholder="Remarks for next revision" style="flex:1;min-width:180px" data-p15="${k}" data-f="r" value="${esc(v.r || "")}"${off}></div></div>`;
+  }).join("")}</details>`).join("");
+}
+document.addEventListener("change", e => {
+  const el = e.target, k = el.dataset && el.dataset.p15;
+  if (!k || isReadOnlyLv()) return;
+  S.p15 = S.p15 || {};
+  const v = (S.p15[k] = S.p15[k] || {});
+  v[el.dataset.f] = el.type === "checkbox" ? (el.checked ? 1 : 0) : el.value;
+  xsave();
+  $("#p15Tot").textContent = p15Totals();
+});
+
 function vSub(s) {
   const sid = s[0], cs = S.ch[sid];
   let h = banner() + `<a class="btn g back" href="#">← Back to dashboard</a><div class="ph"><div class="em">${s[1]}</div><div class="tag">${s[2]} · ${s[4]}</div><h1>${esc(s[3])}</h1><div class="bar"><i style="width:${pct(stat(chIds(sid)).w, stat(chIds(sid)).n)}%"></i></div></div>`;
   const P = PARTS[sid]; h += P ? P.map(p => facCard(p[0], p[1])).join("") : facCard(sid);
-  if (REVSUB.includes(sid)) {
-    const rv = S.stab === "rev";
-    h += `<div class="tabs" role="tablist">${[["ch", "📚 Chapters"], ["rev", "🔄 Revision"]].map(t => `<button class="tab" role="tab" data-a="stab" data-t="${t[0]}" aria-selected="${(t[0] === "rev") === rv}">${t[1]}</button>`).join("")}</div>`;
+  const hasLdr = LV === "final" && sid === "fr";
+  if (REVSUB.includes(sid) || hasLdr) {
+    const rv = REVSUB.includes(sid) && S.stab === "rev", ld = hasLdr && S.stab === "ldr", pl = hasLdr && S.stab === "p15", cur = pl ? "p15" : ld ? "ldr" : rv ? "rev" : "ch";
+    h += `<div class="tabs" role="tablist">${[["ch", "📚 Chapters"], ...(REVSUB.includes(sid) ? [["rev", "🔄 Revision"]] : []), ...(hasLdr ? [["ldr", "🎯 LDR"], ["p15", "🗓️ 15-Day Plan"]] : [])].map(t => `<button class="tab" role="tab" data-a="stab" data-t="${t[0]}" aria-selected="${t[0] === cur}">${t[1]}</button>`).join("")}</div>`;
     if (rv) return h + revSubject(sid);
+    if (ld) return h + ldrView();
+    if (pl) return h + p15View();
   }
   const row = (c, i) => {
     const x = stat([c.id]);
@@ -3710,9 +3783,11 @@ function vSpom() {
 let DASH_TAB = (() => { try { return sessionStorage.getItem("cafp-dtab") || "home"; } catch (e) { return "home"; } })();
 function dashTabs(home, subj, papers, tools) {
   const tabs = [["home", "🏠", "Home"], ["subjects", "📚", "Subjects"], ["papers", "📄", "Papers"], ["tools", "🛠️", "Tools"]];
+  const mine = !!CURRENT_USER && CURRENT_USER.role !== "admin" && CURRENT_USER.role !== "teacher";
+  if (mine) tabs.push(["myhrs", "⏱️", "My hours"]);
   if (!tabs.some(t => t[0] === DASH_TAB)) DASH_TAB = "home";
-  const body = { home, subjects: subj, papers, tools }[DASH_TAB];
-  return `<nav class="dtabs" role="tablist" aria-label="Dashboard sections">${tabs.map(t =>
+  const body = DASH_TAB === "myhrs" ? vMyHours() : { home, subjects: subj, papers, tools }[DASH_TAB];
+  return `<nav class="dtabs" role="tablist" aria-label="Dashboard sections" style="grid-template-columns:repeat(${tabs.length},1fr)">${tabs.map(t =>
     `<button type="button" role="tab" class="dtab${t[0] === DASH_TAB ? " on" : ""}" aria-selected="${t[0] === DASH_TAB}" data-dtab="${t[0]}"><span class="di" aria-hidden="true">${t[1]}</span><span class="dl">${t[2]}</span></button>`).join("")}</nav>
   <section class="dpane" role="tabpanel">${body}</section>`;
 }
@@ -3723,6 +3798,68 @@ document.addEventListener("click", e => {
   try { sessionStorage.setItem("cafp-dtab", DASH_TAB); } catch (er) {}
   render();
   const t = document.querySelector(".dtabs"); if (t) t.scrollIntoView({ block: "start" });
+});
+
+/* ---------- My hours: daily study hours checked against the standard minimum ---------- */
+const STD_HRS = { art: { n: "Undergoing articleship", h: 3 }, done: { n: "Articleship completed", h: 8 }, none: { n: "Articleship not started / not applicable", h: 0 } };
+function myHrsStatus() {
+  if (S.myh && S.myh.status) return S.myh.status;
+  if (LV !== "final") return "none";
+  if (!S.art) return "";
+  const end = new Date(S.art + "T00:00:00"); end.setFullYear(end.getFullYear() + 2);
+  return end > new Date() ? "art" : "done";
+}
+function vMyHours() {
+  const m = S.myh || {}, st = myHrsStatus(), std = st ? STD_HRS[st].h : 0, off = isReadOnlyLv() ? " disabled" : "";
+  let note = "Save your hours to see how they compare.";
+  if (m.hrs) note = !std ? `Saved: ${m.hrs} hours a day.` : m.hrs >= std ? `✅ ${m.hrs} hours a day meets the ${std}-hour minimum.` : `⚠️ ${m.hrs} hours a day is below the ${std}-hour minimum.`;
+  return `<div class="card"><h2>⏱️ My study hours</h2>
+    <p class="note">${esc(CURRENT_USER.name || CURRENT_USER.email)} · ${esc(LVN())}${S.att ? " · " + esc(S.att) + " attempt" : ""} · ${daysTo()} days left</p>
+    <label class="note" style="display:block;margin:10px 0">Articleship status <select id="mhSt"${off}><option value="">Choose…</option>${Object.entries(STD_HRS).map(([k, v]) => `<option value="${k}"${k === st ? " selected" : ""}>${v.n}</option>`).join("")}</select></label>
+    <label class="note" style="display:block;margin:10px 0">Hours I study per day <input type="number" id="mhHrs" min="0.5" max="16" step="0.5" style="width:90px" value="${esc(m.hrs || "")}"${off}></label>
+    <button type="button" class="btn" data-mh="save"${off}>Save my hours</button>
+    <p role="status">${note}</p></div>`;
+}
+function myHrsStore(status, hrs) {
+  S.myh = { status, hrs };
+  G().hrs = hrs; /* keeps the daily target under Goals in step */
+  xsave(); render();
+}
+function myHrsAlert(status, hrs) {
+  const std = STD_HRS[status].h, days = daysTo(), r = x => Math.round(x * 10) / 10;
+  const chs = SUBJ.flatMap(s => S.ch[s[0]] || []), pend = chs.filter(c => { const t = stat([c.id]); return !(t.n && t.w === t.n); }).length;
+  const all = stat(SUBJ.flatMap(s => chIds(s[0]))), lecH = Math.round((all.tm - all.wm) / 60);
+  const mine = Math.round(hrs * days), need = std * days;
+  const row = (a, b, c) => `<tr><th style="text-align:left">${a}</th><td>${b}</td><td>${c}</td></tr>`;
+  const d = document.createElement("dialog");
+  d.setAttribute("aria-labelledby", "mhT");
+  d.style.cssText = "max-width:420px;width:calc(100% - 28px);border:2px solid var(--warn);border-radius:16px;padding:18px;background:var(--surface);color:var(--ink)";
+  d.innerHTML = `<h2 id="mhT">⚠️ Your hours are below the minimum</h2>
+    <p><strong>${days} days</strong> left${S.att ? " to " + esc(S.att) : ""}. Pending: <strong>${pend} of ${chs.length} chapters</strong>${lecH ? ` and about <strong>${lecH} lecture hours</strong>` : ""}.</p>
+    <table style="width:100%;border-collapse:collapse;text-align:right">${row("", "Your pace", "Standard")}
+      ${row("Hours a day", hrs, std)}
+      ${row("Hours till exam", mine, need)}
+      ${pend ? row("Hours per pending chapter", r(mine / pend), r(need / pend)) : ""}
+      ${lecH ? row("Left after lectures, for revision and practice", mine - lecH, need - lecH) : ""}</table>
+    <p>You would be <strong>${need - mine} hours short</strong>, or ${Math.round((1 - hrs / std) * 100)}% below the minimum. At ${hrs} hours a day, those ${need} hours need ${Math.ceil(need / hrs)} days, which is ${Math.ceil(need / hrs) - days} days more than you have.</p>
+    ${lecH > mine ? `<p><strong>At your pace you cannot even finish the pending lectures before the exam.</strong></p>` : ""}
+    <p class="note">${std} hours a day is the minimum to work towards your goal, not the ideal.</p>
+    <div class="row" style="gap:8px"><button type="button" class="btn" data-c="yes">Yes, change to standard hours</button><button type="button" class="btn g" data-c="no">No, I'll continue on my speed</button></div>`;
+  d.addEventListener("click", e => {
+    const b = e.target.closest("[data-c]"); if (!b) return;
+    d.close(); d.remove();
+    myHrsStore(status, b.dataset.c === "yes" ? std : hrs);
+  });
+  d.addEventListener("cancel", () => d.remove());
+  document.body.appendChild(d); d.showModal();
+}
+document.addEventListener("click", e => {
+  if (!e.target.closest('[data-mh="save"]') || isReadOnlyLv()) return;
+  const status = $("#mhSt").value, hrs = +$("#mhHrs").value;
+  if (!status) return alert("Choose your articleship status.");
+  if (!(hrs > 0 && hrs <= 16)) return alert("Enter your daily study hours, between 0.5 and 16.");
+  myHrsStore(status, hrs);
+  if (hrs < STD_HRS[status].h && daysTo() > 0) myHrsAlert(status, hrs);
 });
 
 function vGoals() {
@@ -6504,6 +6641,128 @@ html[data-in] .nav .btn:empty{display:none !important}
   addEventListener("resize", place);
   addEventListener("hashchange", () => setTimeout(place, 0));
   setInterval(place, 500);
+})();
+</script>
+<script>
+/* ===== CA Connect add-on: ABC-based revision strategy (Intermediate and Foundation) ===== */
+(function () {
+  "use strict";
+  const DAYMS = 864e5, CATS = ["A", "B", "C"];
+  const on = () => LV === "inter" || LV === "found";
+  const dis = () => isReadOnlyLv() ? " disabled" : "";
+  const iso = d => new Date(d).toISOString().slice(0, 10);
+  const add = (s, n) => iso(Date.parse(s) + n * DAYMS);
+  const nice = s => new Date(s + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  const rs = () => (S.rs = S.rs || {});
+  const mine = () => (S.myabc = S.myabc || {});
+
+  // Chapters and categories for one paper
+  function paper(sid) {
+    const imported = !!((S.abcx || {})[sid] || []).length;
+    const scan = (S.abcScan || {})[abcScanKey(LV, sid)] || (typeof ABC_PYQ !== "undefined" && ABC_PYQ[abcScanKey(LV, sid)]);
+    const list = abcRows(sid, LV).rows.map(r => {
+      const sc = !imported && scan && scan.chapters && scan.chapters[r[0]];
+      return { name: r[0], cat: (sc ? sc.cat : r[2]) || "C" };
+    });
+    return { list, imported };
+  }
+  const papers = () => SUBJ.map(s => ({ sid: s[0], title: s[3], ...paper(s[0]) })).filter(p => p.list.length);
+  function progress() {
+    let n = 0, d = 0;
+    papers().forEach(p => p.list.forEach(c => { n++; if (p.imported || (mine()[p.sid] || {})[c.name]) d++; }));
+    return { n, d };
+  }
+  const hasOwn = () => { const x = progress(); return x.n > 0 && x.d === x.n; };
+
+  // Round plan by time available: [name, share of study days, weights for A, B, C]
+  function rounds(days) {
+    if (days >= 105) return [["Revision 1: full and detailed", .55, [3, 2, 1]], ["Revision 2: question practice", .30, [3, 2, .75]], ["Revision 3: rapid recall", .15, [3, 1.5, .5]]];
+    if (days >= 45) return [["Revision 1: full and detailed", .65, [3, 2, 1]], ["Revision 2: practice and recall", .35, [3, 1.5, .6]]];
+    if (days >= 15) return [["Revision 1: full", .72, [3, 2, .75]], ["Rapid round: A and B only", .28, [3, 1.5, 0]]];
+    return [["One focused revision: mainly A and B", 1, [3, 1.5, .25]]];
+  }
+
+  function build(start, end, hpd) {
+    const days = Math.round((Date.parse(end) - Date.parse(start)) / DAYMS);
+    const buffer = Math.min(days - 1, days >= 105 ? 10 : days >= 45 ? 6 : days >= 15 ? 4 : 1);
+    const study = days - buffer, own = hasOwn();
+    const ps = papers().map(p => ({ title: p.title, ch: p.list.map(c => ({ name: c.name, cat: own && !p.imported ? mine()[p.sid][c.name] : c.cat })) }));
+    let cum = 0;
+    const out = rounds(days).map(([name, share, w]) => {
+      const hours = study * hpd * share, from = cum / hpd;
+      const wt = c => w[CATS.indexOf(c.cat)] ?? w[2];
+      const sums = ps.map(p => p.ch.reduce((a, c) => a + wt(c), 0)), total = sums.reduce((a, b) => a + b, 0);
+      const subs = ps.map((p, i) => {
+        // half of the time is equal for every paper, half follows its A/B/C load
+        const sh = .5 / ps.length + .5 * sums[i] / total, sFrom = cum / hpd;
+        const ch = p.ch.filter(c => wt(c) > 0).sort((a, b) => CATS.indexOf(a.cat) - CATS.indexOf(b.cat)).map(c => {
+          const h = hours * sh * wt(c) / sums[i]; cum += h;
+          return { ...c, h, by: add(start, Math.max(0, Math.ceil(cum / hpd - 1e-6) - 1)) };
+        });
+        return { title: p.title, ch, h: hours * sh, from: add(start, Math.floor(sFrom + 1e-6)), to: ch.length ? ch[ch.length - 1].by : add(start, Math.floor(sFrom)) };
+      });
+      return { name, hours, from: add(start, Math.floor(from + 1e-6)), to: add(start, Math.ceil(cum / hpd - 1e-6) - 1), subs };
+    });
+    return { days, buffer, study, out, bufFrom: add(start, study), own };
+  }
+
+  function alertCard() {
+    if (hasOwn()) return "";
+    const c = rs().choice, x = progress();
+    if (c === "sys") return `<div class="card"><p class="note">Using the system generated ABC analysis.</p><button class="btn g sm" data-rv="own"${dis()}>Make my own instead</button></div>`;
+    if (c === "own") return `<div class="card" role="status"><strong>Your own ABC analysis: ${x.d} of ${x.n} chapters marked.</strong><p class="note">Mark every chapter in every paper in the ABC tab. Your strategy is built once all are marked.</p><div class="row"><a class="btn sm" href="#abc">Mark chapters</a><button class="btn g sm" data-rv="sys"${dis()}>Use the system's instead</button></div></div>`;
+    return `<div class="card" role="alert"><strong>⚠️ You have not made your own ABC analysis yet.</strong><p>Your revision strategy can use the system generated ABC analysis, built from past ICAI papers and weightage guides. It is not an ICAI-issued list and does not know which chapters you find difficult.</p><div class="row"><button class="btn" data-rv="own"${dis()}>Yes, I'll make my own ABC analysis.</button><button class="btn g" data-rv="sys"${dis()}>No, I'm ok with the system generated ABC analysis.</button></div></div>`;
+  }
+
+  function editor() {
+    const sid = SUBJ.some(s => s[0] === S.abcp) ? S.abcp : SUBJ[0][0], p = paper(sid);
+    if (rs().choice !== "own" && !mine()[sid]) return "";
+    if (p.imported) return "";
+    return `<div class="card"><h2>My ABC analysis: ${esc(SUBJ.find(s => s[0] === sid)[3])}</h2><p class="note">A = do first and most, B = moderate, C = light. Switch paper with the buttons at the top.</p>${p.list.map(c => {
+      const v = (mine()[sid] || {})[c.name] || "";
+      return `<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span style="flex:1">${esc(c.name)}</span><select data-rvc="${esc(c.name)}" data-sid="${sid}" aria-label="Category"${dis()}>${["", ...CATS].map(o => `<option value="${o}"${o === v ? " selected" : ""}>${o || "–"}</option>`).join("")}</select></div>`;
+    }).join("")}</div>`;
+  }
+
+  function view() {
+    const r = rs(), start = r.start || today(), end = r.end || S.exam, hpd = r.hpd || 8;
+    const inp = (k, label, type, v, extra = "") => `<label class="note">${label}<br><input type="${type}" data-rvi="${k}" value="${esc(v)}"${extra}${dis()}></label>`;
+    let h = `<a class="btn g back" href="#">← Back to dashboard</a><div class="card"><h2>🔄 My revision strategy</h2><div class="row">${inp("start", "Revision commencement date", "date", start)}${inp("end", "Examination date", "date", end)}${inp("hpd", "Study hours a day", "number", hpd, ' min="1" max="16" step="0.5" style="width:90px"')}</div></div>` + alertCard();
+    if (!papers().length) return h + `<div class="card">No ABC list is loaded for this level.</div>`;
+    if (!(Date.parse(end) - Date.parse(start) >= 2 * DAYMS)) return h + `<div class="card">The examination date must be at least 2 days after the commencement date.</div>`;
+    if (!hasOwn() && r.choice !== "sys") return h;
+    const p = build(start, end, +hpd);
+    h += `<div class="card"><p><strong>${p.days} days</strong> (about ${Math.round(p.days / 30 * 10) / 10} months): <strong>${p.out.length} round${p.out.length > 1 ? "s" : ""}</strong> using ${p.own ? "your own" : "the system generated"} ABC analysis.</p><p class="note">${p.study} study days at ${hpd} hours, then ${p.buffer} day(s) from ${nice(p.bufFrom)} for mock tests, weak areas and rest.</p></div>`;
+    return h + p.out.map((x, i) => `<div class="card"><h3>${x.name}</h3><p class="note">${nice(x.from)} to ${nice(x.to)} · ${Math.round(x.hours)} hours</p>${x.subs.map((s, j) => `<details ${OPENT.has("rv" + i + j) ? "open " : ""}ontoggle="TOP(this,'rv${i}${j}')"><summary><strong>${esc(s.title)}</strong> · ${Math.round(s.h)} hrs · ${nice(s.from)} to ${nice(s.to)}</summary>${s.ch.map(c => `<p style="margin:6px 0"><span class="pill ${c.cat === "A" ? "ok" : ""}">${c.cat}</span> ${esc(c.name)}<br><span class="note">${Math.max(.1, c.h).toFixed(1)} hrs · finish by ${nice(c.by)}</span></p>`).join("")}</details>`).join("")}</div>`).join("");
+  }
+
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-rv]"); if (!b || isReadOnlyLv()) return;
+    rs().choice = b.dataset.rv; save();
+    if (b.dataset.rv === "own" && HASH !== "abc") location.hash = "abc"; else render();
+  });
+  document.addEventListener("change", e => {
+    const d = e.target.dataset; if (!d || isReadOnlyLv()) return;
+    if (d.rvi) rs()[d.rvi] = d.rvi === "hpd" ? Math.min(16, Math.max(1, +e.target.value || 8)) : e.target.value;
+    else if (d.rvc) { const m = (mine()[d.sid] = mine()[d.sid] || {}); if (e.target.value) m[d.rvc] = e.target.value; else delete m[d.rvc]; }
+    else return;
+    save(); render();
+  });
+
+  const base = render;
+  render = function () {
+    base();
+    if (!CURRENT_USER || PORTAL_VIEW !== "student" || !on()) return;
+    const app = document.getElementById("app");
+    if (HASH === "revplan") app.innerHTML = view();
+    else if (HASH === "abc" && abcLevel() === LV) {
+      const ph = app.querySelector(".ph");
+      if (ph) ph.insertAdjacentHTML("afterend", alertCard() + `<div class="row" style="margin-bottom:8px"><a class="btn" href="#revplan">🔄 My revision strategy</a></div>` + editor());
+    } else {
+      const wb = app.querySelector(".wb");
+      if (wb) wb.insertAdjacentHTML("afterend", `<div class="card"><a class="btn" href="#revplan">🔄 My revision strategy</a></div>`);
+    }
+  };
 })();
 </script>
 </body>
