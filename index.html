@@ -5876,5 +5876,208 @@ document.addEventListener("click", e => {
   apply();
 })();
 </script>
+<script>
+/* ===== CA Connect add-on: profile menu, locked attempt, revision lock, revision lecture links, appearance ===== */
+(function () {
+  "use strict";
+  const root = document.documentElement;
+  const student = () => !!CURRENT_USER && CURRENT_USER.role === "student";
+
+  const css = document.createElement("style");
+  css.textContent = `
+  html:not([data-in]) [data-a="themepanel"]{display:none !important}
+  #usr{position:relative}
+  #pfbtn{width:38px;height:38px;border-radius:50%;border:0;background:var(--accent);color:var(--bg);font:700 14px system-ui;cursor:pointer}
+  #pfm{position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 58px);z-index:30;width:290px;max-width:calc(100vw - 24px);max-height:75vh;overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:left;box-shadow:0 12px 32px rgba(0,0,0,.25)}
+  #pfm dl{margin:0 0 12px}#pfm dt{font-size:12px;color:var(--muted);margin-top:8px}#pfm dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+  .camode{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 14px}`;
+  document.head.appendChild(css);
+
+  /* ---------- 1. Appearance (only after sign in) ---------- */
+  const COL = {
+    light: [["Blue","#1d4ed8","#e4ecfd"],["Teal","#0f766e","#def3f0"],["Green","#166534","#e1f2e6"],["Purple","#6d28d9","#eee6fd"],["Pink","#be185d","#fce4ef"],["Red","#b91c1c","#fde5e5"],["Orange","#c2410c","#ffeadd"],["Brown","#854720","#f3e8dc"],["Indigo","#3730a3","#e7e7fb"],["Slate","#334155","#e6eaf0"]],
+    dark: [["Sky","#7cc4ff","#17324a"],["Aqua","#5eead4","#123b37"],["Mint","#86efac","#173a26"],["Lavender","#c4b5fd","#2d2650"],["Rose","#f9a8d4","#47203a"],["Coral","#fca5a5","#4a2323"],["Amber","#fcd34d","#453610"],["Peach","#fdba74","#48290f"],["Periwinkle","#a5b4fc","#252b52"],["Silver","#cbd5e1","#2b3442"]]
+  };
+  const lookKey = () => "cac-look:" + CURRENT_USER.email.toLowerCase();
+  const look = () => {
+    let v = null; try { v = JSON.parse(localStorage.getItem(lookKey())); } catch (e) {}
+    return Object.assign({ mode: "system", light: 0, dark: 0 }, v);
+  };
+  const saveLook = v => { try { localStorage.setItem(lookKey(), JSON.stringify(v)); } catch (e) {} };
+  const kind = v => v.mode === "dark" ? "dark" : "light";           /* System Default = Light */
+  const extra = document.createElement("style"); document.head.appendChild(extra);
+
+  applyTheme = function () {
+    root.removeAttribute("data-theme");
+    if (!CURRENT_USER) { root.removeAttribute("data-in"); root.removeAttribute("data-desk"); extra.textContent = ""; return; }
+    root.setAttribute("data-in", "1");
+    const v = look(), k = kind(v), c = COL[k][v[k]] || COL[k][0];
+    root.setAttribute("data-desk", k === "dark" ? "midnight" : "light");
+    const vars = (k === "dark"
+      ? "--bg:#10141c;--surface:#1a202b;--line:#303949;--ink:#eef1f6;--muted:#a9b3c4;--good:#5fd596;--goodsoft:#1b3a2b;--bad:#ff9a90;--badsoft:#47201d;--warn:#fbbf24;--warnsoft:#3b2d10;color-scheme:dark;"
+      : "--bg:#f5f7fb;--surface:#ffffff;--line:#dbe2ec;--ink:#1e293b;--muted:#556479;--good:#1b6343;--goodsoft:#dcefe1;--bad:#9c241d;--badsoft:#fbe1dc;--warn:#7d4b00;--warnsoft:#fbebb8;color-scheme:light;")
+      + `--accent:${c[1]};--soft:${c[2]};--h1:${k === "dark" ? "#1a202b" : "#1e293b"}`;
+    const h = "html[data-in][data-desk]", bar = k === "dark" ? "#151a24" : "#ffffff";
+    extra.textContent = `${h}:root,${h} :is(.card,.ph,.t2,a.sc,a.cr,.wb,.hero,.tick,.tp,.lvc,.sc2,.pvbar,.pvpane,.ybtn,#pfm){${vars}}
+      ${h} :is(.nav,.dtabs){background:${bar};border-color:${c[1]}}
+      ${h} .dtab.on{background:${c[2]};color:var(--ink);box-shadow:inset 0 -4px 0 ${c[1]} !important}
+      ${h} :is(.wb,.hero,.gtop,.lside){border-bottom-color:${c[1]} !important}
+      ${h} .wb-av{background:${c[1]};color:${k === "dark" ? "#10141c" : "#fff"}}
+      ${h} .hero input{color-scheme:${k}}
+      ${h} .brandtx small{color:var(--muted)}`;
+  };
+
+  themePanel = function () {
+    if (!CURRENT_USER) return "";
+    const v = look(), k = kind(v);
+    return `<strong>Appearance</strong><div class="camode">${[["light", "Light"], ["dark", "Dark"], ["system", "System default"]].map(m => `<button type="button" class="btn ${v.mode === m[0] ? "" : "g"}" data-cam="${m[0]}" aria-pressed="${v.mode === m[0]}">${m[1]}</button>`).join("")}</div>
+      <strong>Colour</strong><div class="sw">${COL[k].map((c, i) => `<button type="button" class="swb" data-cac="${i}" title="${c[0]}" aria-label="${c[0]}" aria-pressed="${v[k] === i}" style="background:${c[1]}"></button>`).join("")}</div>
+      <button type="button" class="btn g" data-caclose>Done</button>`;
+  };
+
+  /* ---------- 2. Attempt comes from the marksheet ---------- */
+  const passedRec = lv => records(lv).filter(r => r.passed && r.passed.length).sort((a, b) => b.at - a.at)[0];
+  const lockedAtt = lv => student() && cleared(lv) && passedRec(lv) ? passedRec(lv).att : "";
+
+  function attFromText(text, lv) {
+    const list = sessions(lv), re = /\b(jan|feb|may|june?|july?|sep|nov|dec)[a-z]*[\s\/,.\-]*(?:(?:jun|dec)[a-z]*[\s,.\-]*)?(20\d\d)\b/gi;
+    let m, first = "";
+    while ((m = re.exec(text))) {
+      const mon = m[1].slice(0, 3).toLowerCase();
+      const hit = list.find(a => a.toLowerCase().includes(mon) && a.endsWith(m[2]));
+      if (!hit) continue;
+      if (/exam|held|attempt/i.test(text.slice(Math.max(0, m.index - 70), m.index))) return hit;
+      first = first || hit;
+    }
+    return first;
+  }
+
+  const baseScan = scanFile;
+  scanFile = async function (f, slot = "all") {
+    let sel = $("#ratt-" + slot); if (sel) { sel.disabled = false; sel.value = ""; }
+    await baseScan(f, slot);
+    const res = MS_SLOTS[slot] && MS_SLOTS[slot].res; sel = $("#ratt-" + slot);
+    if (!sel || !res || !res.ok) return;
+    const att = attFromText(res.text || "", RLV);
+    const msg = $("#rscan-" + slot);
+    if (!att) { if (msg) msg.textContent += " The attempt could not be read, so please select it as printed on your marksheet."; return; }
+    sel.value = att; sel.dispatchEvent(new Event("change", { bubbles: true })); sel.disabled = true;
+    if (msg) msg.textContent += " Attempt " + att + " was read from the marksheet and is locked.";
+  };
+
+  const baseLvl = lvlRender;
+  lvlRender = function () {
+    const a = LVT && lockedAtt(LVT.lv);
+    if (a) LVT.att = a;
+    baseLvl();
+    const s = $("#lvatt");
+    if (a && s) { s.disabled = true; s.insertAdjacentHTML("afterend", '<span class="note">🔒 Taken from your marksheet.</span>'); }
+  };
+
+  /* ---------- 3. Revision opens only after the chapter's lectures are finished ---------- */
+  const chapDone = id => { const x = stat([id]); return x.n > 0 && x.w === x.n; };
+  const baseCh = vCh;
+  vCh = function (sid, c) {
+    let h = baseCh(sid, c);
+    if (S.tab !== "rev" || chapDone(c.id)) return h;
+    const mark = "<h2>" + TILES.find(t => t[0] === "rev")[2] + "</h2>", i = h.lastIndexOf("</div>" + mark);
+    if (i < 0) return h;
+    const x = stat([c.id]);
+    return h.slice(0, i + 6) + `<div class="card"><h2>🔒 Revision is locked</h2><p class="note">${x.n ? "Finish all lectures of this chapter first (" + x.w + "/" + x.n + " done)." : "Add this chapter's lectures and finish them to open revision."}</p></div>`;
+  };
+
+  /* ---------- 4. Faculty-wise revision lectures + Self Study ---------- */
+  const SELF = "Self Study";
+  [FIN_FAC, FND_FAC, INT_FAC].forEach(F => {
+    Object.keys(F).forEach(k => { if (!F[k].includes(SELF)) F[k].push(SELF); });
+  });
+  /* Add exact playlist links here: "subjectId|Faculty name": "https://..." */
+  const REV_LINKS = {
+    "fr|CA Aakash Kandoi": "https://www.youtube.com/playlist?list=PLm8RLlq6Pj_ln2yKpfkl8g-54qxsaWLB9",
+    "fr|CA Jai Chawla": "https://www.youtube.com/playlist?list=PLa1WSAAXot8s5xGN3PeoJi06RSwu7EMDC",
+    "afm|CA Nitin Guru": "https://www.youtube.com/playlist?list=PL3IiVP8psDrA4IgVvyBTKeRv-oeKmDq8d"
+  };
+  /* Faculty channel links: "Faculty name": "https://..." */
+  const CHANNELS = { "CA Nitin Guru": "https://www.youtube.com/@CANITINGURU/playlists" };
+  const baseFac = facCard;
+  facCard = function (sid, part) {
+    const cur = curFac(sid), name = part || trkSubj(sid);
+    const who = cur === SELF ? facList(sid).filter(f => f !== SELF) : cur ? [cur] : [];
+    const links = who.map(f => {
+      const exact = safeUrl(REV_LINKS[sid + "|" + f]);
+      const own = safeUrl(CHANNELS[f]);
+      const chan = own || "https://www.youtube.com/results?search_query=" + encodeURIComponent(f) + "&sp=EgIQAg%3D%3D";   /* channels only */
+      const btn = (url, t) => `<a class="btn g sm" target="_blank" rel="noopener" href="${esc(url)}">${t}</a>`;
+      return `<div class="row" style="justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:8px 0"><span>${esc(f)}</span><span class="row" style="gap:6px">${exact ? btn(exact, "Watch revision") : ""}${btn(chan, own ? "Faculty channel" : "Find faculty channel")}</span></div>`;
+    }).join("");
+    return baseFac(sid, part) + `<div class="card"><h2>🎬 ${esc(name)} revision lectures</h2>${links || `<p class="note">${cur === SELF ? "No faculty listed for this subject yet." : "Select a faculty above, or Self Study to see all of them."}</p>`}</div>`;
+  };
+
+  /* ---------- 5. Profile menu ---------- */
+  function profileHtml() {
+    const u = CURRENT_USER, mail = u.email || "";
+    const res = ORDER.flatMap(lv => records(lv).filter(r => r.passed && r.passed.length).map(r => `<dd>${esc(LVL[lv].n)}, ${r.passed.map(unitName).join(" and ")}: ${esc(r.att)}</dd>`)).join("");
+    const rows = [["Name", u.name || mail], ["Username", u.username || mail.split("@")[0]], ["Email", mail]];
+    if (student()) rows.push(["Level", LVN()], ["Attempt", (S.att || "Not selected") + (lockedAtt(LV) ? " 🔒" : "")]);
+    return `<dl>${rows.map(r => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join("")}${res ? `<dt>Passed (from marksheet)</dt>${res}` : ""}</dl><button type="button" class="btn" id="pfout">Sign out</button>`;
+  }
+  function mountProfile() {
+    const box = $("#usr"); if (!CURRENT_USER || !box) return;
+    if (!$("#pfbtn")) {
+      const u = CURRENT_USER;
+      const ini = (u.name || u.email || "?").split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase();
+      box.innerHTML = `<button type="button" id="pfbtn" aria-label="Profile" aria-haspopup="true">${esc(ini)}</button><div id="pfm" hidden></div>`;
+      box.parentElement.appendChild(box);   /* right-hand corner */
+    } else if (!$("#pfm").hidden) $("#pfm").innerHTML = profileHtml();
+    box.hidden = false;
+  }
+
+  document.addEventListener("click", async e => {
+    const t = e.target, menu = $("#pfm"), v = CURRENT_USER && look();
+    if (t.closest("#pfbtn")) { menu.hidden = !menu.hidden; if (!menu.hidden) menu.innerHTML = profileHtml(); return; }
+    if (t.closest("#pfout")) { if (confirm("Sign out of CA Connect?")) { await DB.signOut(); location.reload(); } return; }
+    if (menu && !t.closest("#pfm")) menu.hidden = true;
+    if (!v) return;
+    const m = t.closest("[data-cam]"), c = t.closest("[data-cac]");
+    if (t.closest("[data-caclose]")) { $("#tp").hidden = true; saveLook(v); return; }
+    if (m) v.mode = m.dataset.cam; else if (c) v[kind(v)] = +c.dataset.cac; else return;
+    saveLook(v); applyTheme(); $("#tp").innerHTML = themePanel();
+  });
+
+  /* ---------- Hook into the existing screens ---------- */
+  let asked = false;
+  const baseNav = navInfo;
+  navInfo = function () {
+    const a = CURRENT_USER && lockedAtt(LV);
+    if (a && S.att !== a) { S.att = a; save(false, true); }
+    baseNav(); applyTheme(); mountProfile();
+    if (CURRENT_USER && !asked) {
+      asked = true;
+      let had = null; try { had = localStorage.getItem(lookKey()); } catch (e) {}
+      if (!had) { const p = $("#tp"); p.innerHTML = themePanel(); p.hidden = false; }
+    }
+  };
+  const baseRender = render;
+  render = function () {
+    baseRender.apply(this, arguments);
+    /* Subject Revision tab: opens with the first finished chapter and lists only finished ones */
+    const r = route();
+    if (r[0] !== "sub" || !REVSUB.includes(r[1][0])) return;
+    const sid = r[1][0], any = revList(sid).some(c => chapDone(c.id));
+    const tab = document.querySelector('#app [data-a="stab"][data-t="rev"]');
+    if (tab && !any) tab.textContent = "🔒 Revision";
+    const table = document.querySelector("#app table.rv"); if (!table) return;
+    table.querySelectorAll("tbody tr").forEach(tr => {
+      const box = tr.querySelector('input[data-a="crev"]');
+      if (box && !chapDone(box.dataset.k)) tr.remove();
+    });
+    table.querySelectorAll("tbody tr").forEach((tr, i) => { tr.cells[0].textContent = i + 1; });
+    if (!any) table.closest(".card").innerHTML = '<h2>🔒 Revision is locked</h2><p class="note">Finish all lectures of any one chapter to open its revision.</p>';
+  };
+
+  applyTheme();
+  if (CURRENT_USER) render();
+})();
+</script>
 </body>
 </html>
