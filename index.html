@@ -6427,7 +6427,7 @@ document.addEventListener("click", e => {
         return row(r.passed.length ? "✅" : "📄", LVL[lv].n + ", " + r.att, (r.passed.length ? "Passed " + r.passed.map(unitName).join(" and ") : "Not passed") + `<small>${marks}</small>`);
       })).join("");
       const add = ORDER.filter(lv => isOpen(lv) && !cleared(lv) && (lv !== "final" || LV === "final")).map(lv => row("⬆️", "Confirm your attempt", addBtn(lv))).join("");
-      h += sec("Results", (res || row("📄", "No result yet", "Upload your marksheet below.")) + add);
+      h += (()=>"")( (res || row("📄", "No result yet", "Upload your marksheet below.")) + add);
     }
     h += sec("Settings",
       row("🎨", "Theme", `${v.mode === "system" ? "System default" : v.mode === "dark" ? "Dark" : "Light"}, ${COL[kind(v)][v[kind(v)]][0]} <button type="button" class="btn g sm" id="pftheme">Change</button>`) +
@@ -6979,6 +6979,75 @@ html[data-in] .nav .btn:empty{display:none !important}
     const pane = document.getElementById("app").querySelector(".dpane");
     if (pane) pane.insertAdjacentHTML("beforeend", card());
   };
+})();
+</script>
+<style>
+.nt{display:flex;gap:6px;overflow-x:auto;padding:6px;margin:8px 0 14px;border:1px solid var(--line);border-radius:14px}
+.nt button{flex:1 0 auto;border:0;border-radius:10px;padding:8px 12px;background:transparent;color:var(--ink);font:600 13px system-ui,sans-serif;cursor:pointer}
+.nt button[aria-selected="true"]{background:var(--accent);color:#fff}
+.hx{display:grid;gap:16px}.hx>*{min-width:0}
+@media(min-width:1100px){.hx{grid-template-columns:1fr 320px;align-items:start}#app:has(.hx){max-width:1240px}}
+.wk{display:flex;gap:6px;margin:8px 0}.wk i{flex:1;height:26px;border-radius:6px;background:var(--line)}.wk i.on{background:var(--accent)}
+.lg-why{padding-left:0;list-style:none}.lg-why li{margin:10px 0;padding:10px 14px;border-left:4px solid #c9a24b;background:rgba(201,162,75,.12);border-radius:8px}
+</style>
+<script>
+(function () {
+  const TABS = [["home","🏠 Home"],["subjects","📚 Subjects"],["papers","📄 Question Papers"],["abc","🧭 ABC Analysis"],["icai","🏛️ ICAI"],["doubts","💬 Doubts & Notices"],["myhrs","⏱️ My hours"],["profile","👤 My Profile"]];
+  const DASH = ["home","subjects","myhrs"];
+  const ext = (u, t) => `<a class="btn g" href="${u}" target="_blank" rel="noopener">${t} ↗</a>`;
+  function side() {
+    const g = G(), td = doneOn(today()), tgt = (+g.hrs || 0) * 60;
+    const days = [6,5,4,3,2,1,0].map(n => { const d = new Date(); d.setDate(d.getDate() - n); const k = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); return doneOn(k).c > 0; });
+    return `<aside><div class="card"><h2>🔥 Today's check-in</h2>
+      <p><strong>${td.c} lecture(s), ${hm(td.m)}</strong>${tgt ? " of " + hm(tgt) : ""}</p>${tgt ? `<div class="bar"><i style="width:${Math.min(100, Math.round(100 * td.m / tgt))}%"></i></div>` : ""}
+      <div class="wk" role="img" aria-label="${days.filter(Boolean).length} of the last 7 days studied">${days.map(x => `<i class="${x ? "on" : ""}"></i>`).join("")}</div>
+      <p class="note">${streak()} day streak. ${td.c ? "Good work today." : "Tick one lecture to keep it going."}</p>
+      <button type="button" class="btn" data-nt="subjects">Update today's study</button></div>
+      <div class="card"><h2>🏁 Why CA?</h2><p class="note">Your reason keeps you going on hard days. Write it clearly and read it daily.</p>
+      <textarea data-x="gf" data-k="why" aria-label="Why CA?" style="width:100%;min-height:90px" placeholder="I want to be a CA because…">${esc(g.why || "")}</textarea>
+      <a class="btn g" href="#goals">Set targets</a></div>${resultCard()}</aside>`;
+  }
+  function notices() {
+    const list = ANNOUNCEMENTS.filter(a => a.level === "all" || a.level === LV);
+    return `<div class="card"><h2>📢 Notices</h2>${list.map(a => `<p><strong>${esc(a.title)}</strong><br>${esc(a.message)}</p>`).join("") || '<p class="note">No notices yet.</p>'}</div>`;
+  }
+  const base = render;
+  render = function () {
+    if (DASH_TAB === "papers" || DASH_TAB === "tools") DASH_TAB = "home";
+    if (HASH === "backup") HASH = "profile";
+    base();
+    if (!CURRENT_USER || PORTAL_VIEW !== "student") return;
+    const app = $("#app"), h = HASH === "goals" ? "home" : HASH;
+    const cur = h ? (TABS.some(t => t[0] === h) ? h : "subjects") : DASH_TAB;
+    app.querySelectorAll(".dtabs, .back").forEach(e => e.remove());
+    if (!HASH) {
+      if (cur !== "home") { const p = app.querySelector(".dpane"); if (p) app.replaceChildren(p); }
+      else {
+        const x = document.createElement("div"), m = document.createElement("div");
+        x.className = "hx"; m.append(...app.childNodes); x.append(m);
+        x.insertAdjacentHTML("beforeend", side()); app.append(x);
+      }
+    }
+    if (HASH === "doubts") app.insertAdjacentHTML("beforeend", notices());
+    if (HASH === "abc") app.insertAdjacentHTML("afterbegin", `<div class="card"><h2>⚙️ How this analysis is generated</h2><p class="note">ICAI past papers → marks for each chapter → A, B or C priority. The portal works this out; you can add your own PYQ counts.</p></div>`);
+    if (HASH === "icai") app.insertAdjacentHTML("beforeend", `<div class="card"><h2>🔗 ICAI quick links</h2><div class="row">${ext("https://eservices.icai.org/", "SSP portal")}${ext("https://eservices.icai.org/", "Admit card (SSP login)")}${ext("https://icai.nic.in/caresult/", "Results")}</div></div>`);
+    if (HASH === "profile") { const t = document.createElement("div"); t.innerHTML = vBackup(); app.append(...t.querySelectorAll(".card")); }
+    app.insertAdjacentHTML("afterbegin", `<nav class="nt" role="tablist" aria-label="Main sections">${TABS.filter(t => t[0] !== "myhrs" || !["admin","teacher"].includes(CURRENT_USER.role)).map(t => `<button type="button" role="tab" data-nt="${t[0]}" aria-selected="${t[0] === cur}">${t[1]}</button>`).join("")}</nav>`);
+    const on = app.querySelector('.nt [aria-selected="true"]'); if (on) on.parentNode.scrollLeft = on.offsetLeft - 60;
+  };
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-nt]"); if (!b) return;
+    const k = b.dataset.nt;
+    if (DASH.includes(k)) { DASH_TAB = k; try { sessionStorage.setItem("cafp-dtab", k); } catch (x) {} go(""); } else go(k);
+  });
+  function cover() {
+    const i = document.querySelector("#gate .lg-intro");
+    if (i && !i.querySelector(".lg-why")) i.insertAdjacentHTML("beforeend", `<ul class="lg-why"><li>📄 PYQ, RTP and MTP papers in one place</li><li>🧭 ABC analysis to study what matters first</li><li>🔥 Daily check-in and streak to build discipline</li></ul>`);
+  }
+  const gate = showGate;
+  showGate = function (o) { gate(o); cover(); };
+  cover();
+  if (CURRENT_USER) render();
 })();
 </script>
 </body>
