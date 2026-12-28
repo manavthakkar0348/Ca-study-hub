@@ -452,6 +452,31 @@ html #gate .lg-scene{margin-top:24px}
 </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
+<style id="ca-connect-olive-creative-redesign">
+/* CA Connect visual refresh — presentation-only layer. Existing markup, data, and scripts remain intact. */
+:root{--bg:#f3f1e8;--surface:#fffdf7;--ink:#263326;--muted:#697365;--line:#d9ddcf;--accent:#536640;--soft:#e8ecdf;--good:#39704b;--goodsoft:#e0ecdf;--bad:#a34339;--badsoft:#f5e4df;--warn:#936b25;--warnsoft:#f4ecd8;--h1:#34472f;color-scheme:light}
+:root[data-theme="dark"]{--bg:#171d17;--surface:#20291f;--ink:#edf0e6;--muted:#aeb9a6;--line:#3a4737;--accent:#a8bb87;--soft:#2c3829;--good:#8bc69a;--goodsoft:#263b2b;--bad:#e59a8e;--badsoft:#432a27;--warn:#e3c17a;--warnsoft:#403721;--h1:#34472f;color-scheme:dark}
+body{background:radial-gradient(ellipse at 85% 0%,rgba(196,181,126,.13),transparent 34%),var(--bg);color:var(--ink);padding-bottom:calc(92px + env(safe-area-inset-bottom,0px));}
+.nav{position:sticky;top:0;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(16px);border:0;border-bottom:1px solid var(--line);padding:12px clamp(14px,3vw,32px);box-shadow:0 8px 28px rgba(40,50,35,.06)}
+.brandlink{gap:12px}.calogo{border-radius:14px!important;box-shadow:0 5px 14px rgba(35,48,31,.18)!important}.brandtx b{font:700 19px/1.1 Georgia,serif;letter-spacing:-.035em}.brandtx small{color:var(--muted);font-size:10px;letter-spacing:.13em;text-transform:uppercase}
+.wrap{max-width:1240px;padding:clamp(14px,2.4vw,30px) clamp(14px,3vw,32px) 32px;gap:20px}
+.card,.ph,.t2,.wb,.lg-card{border-radius:20px;box-shadow:0 8px 26px rgba(45,55,39,.045);transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.card{padding:18px;border-color:var(--line);background:var(--surface)}.ph{padding:clamp(18px,2.4vw,28px);border:1px solid var(--line);border-left:5px solid var(--accent);background:linear-gradient(120deg,var(--surface),var(--soft))}
+.t2{padding:20px;border-radius:18px;border-color:var(--line);background:linear-gradient(145deg,var(--surface),color-mix(in srgb,var(--soft) 35%,var(--surface)))}.t2:hover{transform:translateY(-3px);box-shadow:0 14px 28px rgba(45,55,39,.10);border-color:var(--accent)}.t2 .ic{width:46px;height:46px;border-radius:15px;background:var(--soft);color:var(--accent)}
+.btn{border-radius:12px;font-weight:650}.btn:not(.g):not(.bad){box-shadow:0 4px 10px rgba(50,65,40,.12)}.btn.g{background:var(--surface);border-color:var(--line)}
+input,select,textarea{border-radius:11px!important}h1{font-family:Georgia,'Times New Roman',serif;letter-spacing:-.035em}h2{letter-spacing:-.02em}
+.hero{position:relative;overflow:hidden;border-radius:24px;background:linear-gradient(118deg,#34472f 0%,#526642 62%,#78805a 100%);padding:clamp(22px,4vw,38px);box-shadow:0 16px 34px rgba(43,58,36,.18)}.hero:after{content:"";position:absolute;width:250px;height:250px;border:1px solid rgba(239,225,177,.24);border-radius:50%;right:-65px;top:-105px;box-shadow:0 0 0 24px rgba(239,225,177,.045),0 0 0 52px rgba(239,225,177,.035);pointer-events:none}.hero>*{position:relative;z-index:1}
+.ring{filter:drop-shadow(0 8px 16px rgba(0,0,0,.12))}.chip,.pill{border-radius:999px;letter-spacing:.01em}
+/* Four-section dashboard navigation becomes a persistent bottom dock on small screens. */
+.dtabs{position:fixed;z-index:30;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(680px,calc(100vw - 24px));margin:0;padding:7px;gap:5px;border:1px solid color-mix(in srgb,var(--line) 78%,transparent);border-radius:22px;background:color-mix(in srgb,var(--surface) 91%,transparent);backdrop-filter:blur(18px);box-shadow:0 12px 38px rgba(29,40,26,.20)}
+.dtab{border-radius:16px;min-height:54px;padding:8px 6px;color:var(--muted);font-weight:650}.dtab.on{background:var(--accent);color:#fff;box-shadow:0 5px 14px rgba(55,72,43,.22)}.dtab .di{font-size:19px}
+/* The secondary resource tabs remain inside their existing section, not part of the dock. */
+.nt{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:6px;box-shadow:0 4px 16px rgba(45,55,39,.04)}.nt button{border-radius:11px}.nt button[aria-selected="true"]{background:var(--accent);color:#fff}
+@media(min-width:900px){body{padding-bottom:40px}.dtabs{bottom:18px}.wrap{padding-bottom:100px}}
+@media(max-width:600px){.nav{align-items:flex-start}.nav>.row:last-child{gap:6px;flex-wrap:wrap}.wrap{padding-top:14px}.hero .big{font-size:clamp(42px,12vw,64px)}.dtabs{width:calc(100vw - 18px);bottom:calc(7px + env(safe-area-inset-bottom,0px));border-radius:19px}.dtab{min-height:50px;font-size:11px}.dtab .di{font-size:18px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+</style>
 </head>
 <body>
 <div class="nav">
@@ -6162,7 +6187,7 @@ document.addEventListener("click", e => {
 
   /* ---------- 1. Appearance (only after sign in) ---------- */
   const COL = {
-    light: [["Olive","#56652B","#ECEBD3"],["Teal","#0f766e","#def3f0"],["Green","#166534","#e1f2e6"],["Purple","#6d28d9","#eee6fd"],["Pink","#be185d","#fce4ef"],["Red","#b91c1c","#fde5e5"],["Orange","#c2410c","#ffeadd"],["Brown","#854720","#f3e8dc"],["Indigo","#3730a3","#e7e7fb"],["Slate","#334155","#e6eaf0"]],
+    light: [["Blue","#1d4ed8","#e4ecfd"],["Teal","#0f766e","#def3f0"],["Green","#166534","#e1f2e6"],["Purple","#6d28d9","#eee6fd"],["Pink","#be185d","#fce4ef"],["Red","#b91c1c","#fde5e5"],["Orange","#c2410c","#ffeadd"],["Brown","#854720","#f3e8dc"],["Indigo","#3730a3","#e7e7fb"],["Slate","#334155","#e6eaf0"]],
     dark: [["Sky","#7cc4ff","#17324a"],["Aqua","#5eead4","#123b37"],["Mint","#86efac","#173a26"],["Lavender","#c4b5fd","#2d2650"],["Rose","#f9a8d4","#47203a"],["Coral","#fca5a5","#4a2323"],["Amber","#fcd34d","#453610"],["Peach","#fdba74","#48290f"],["Periwinkle","#a5b4fc","#252b52"],["Silver","#cbd5e1","#2b3442"]]
   };
   const lookKey = () => "cac-look:" + CURRENT_USER.email.toLowerCase();
@@ -6182,7 +6207,7 @@ document.addEventListener("click", e => {
     root.setAttribute("data-desk", k === "dark" ? "midnight" : "light");
     const vars = (k === "dark"
       ? "--bg:#10141c;--surface:#1a202b;--line:#303949;--ink:#eef1f6;--muted:#a9b3c4;--good:#5fd596;--goodsoft:#1b3a2b;--bad:#ff9a90;--badsoft:#47201d;--warn:#fbbf24;--warnsoft:#3b2d10;color-scheme:dark;"
-      : "--bg:#F7F3E3;--surface:#FFFDF5;--line:#DDD8BF;--ink:#2B2F1C;--muted:#62664C;--good:#1b6343;--goodsoft:#dcefe1;--bad:#9c241d;--badsoft:#fbe1dc;--warn:#7d4b00;--warnsoft:#fbebb8;color-scheme:light;")
+      : "--bg:#eef1f6;--surface:#ffffff;--line:#dbe2ec;--ink:#1e293b;--muted:#556479;--good:#1b6343;--goodsoft:#dcefe1;--bad:#9c241d;--badsoft:#fbe1dc;--warn:#7d4b00;--warnsoft:#fbebb8;color-scheme:light;")
       + `--accent:${c[1]};--soft:${c[2]};--h1:${k === "dark" ? "#1a202b" : "#1e293b"}`;
     const h = "html[data-in][data-desk]", bar = k === "dark" ? "#151a24" : "#ffffff";
     extra.textContent = `${h}:root,${h} :is(.card,.ph,.t2,a.sc,a.cr,.wb,.hero,.tick,.tp,.lvc,.sc2,.pvbar,.pvpane,.ybtn,#pfm){${vars}}
@@ -7136,53 +7161,6 @@ html[data-in] .nav .btn:empty{display:none !important}
     else return;
     keep();
   });
-  if (CURRENT_USER) render();
-})();
-</script>
-<script>
-/* ===== 4-tab layout, Olive & Ivory (add-on; all existing screens are reused) ===== */
-(function () {
-  const G4 = [
-    ["today","☀️","Today",[["home","Overview"],["planner","Planner"]]],
-    ["study","📚","Study",[["subjects","Subjects"],["spom","SPOM"],["abc","ABC"]]],
-    ["practice","✍️","Practice",[["papers","Papers"]]],
-    ["me","👤","Me",[["myhrs","My hours"],["profile","Profile"],["icai","ICAI"],["doubts","Doubts"]]]
-  ];
-  const css = document.createElement("style");
-  css.textContent = `
-  html[data-in] .nt{display:none}
-  .g4sub{display:flex;gap:8px;overflow-x:auto;margin:6px 0 14px}
-  .g4sub button{flex:1 0 auto;min-height:44px;padding:8px 16px;border-radius:22px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:600 14px system-ui,sans-serif;cursor:pointer}
-  .g4sub button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
-  .g4bar{display:flex;gap:4px;padding:6px;background:#38421C;border-radius:24px;position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:25;box-shadow:0 8px 24px rgba(40,45,15,.35)}
-  .g4bar button{flex:1;min-height:52px;border:0;border-radius:18px;background:transparent;color:#F7F3E3;font:600 12px system-ui,sans-serif;cursor:pointer;transition:background .2s,transform .2s}
-  .g4bar span{display:block;font-size:20px}
-  .g4bar button[aria-selected="true"]{background:#F7F3E3;color:#38421C;transform:translateY(-3px)}
-  html[data-in] body{padding-bottom:90px}
-  @media(min-width:900px){.g4bar{position:static;margin:0 0 10px}html[data-in] body{padding-bottom:0}}
-  html[data-in] #app .card{border-radius:20px}
-  html[data-in] #app .card h2{font-family:Georgia,serif}
-  .g4in .card{animation:g4up .35s ease both}.g4in .card:nth-of-type(2){animation-delay:.06s}.g4in .card:nth-of-type(3){animation-delay:.12s}
-  @keyframes g4up{from{opacity:0;transform:translateY(10px)}}
-  @media(prefers-reduced-motion:reduce){.g4in .card{animation:none}.g4bar button{transition:none}}`;
-  document.head.appendChild(css);
-  let last = "";
-  const base = render;
-  render = function () {
-    base();
-    const app = $("#app");
-    if (!CURRENT_USER || PORTAL_VIEW !== "student") return;
-    const nt = app.querySelector(".nt"); if (!nt) return;
-    const h = HASH === "goals" ? "home" : HASH === "backup" ? "profile" : HASH;
-    const cur = h || DASH_TAB;
-    const grp = G4.find(g => g[3].some(s => s[0] === cur)) || G4[1];
-    const has = k => nt.querySelector(`[data-nt="${k}"]`) || k === "spom" && LV === "final";
-    const subs = grp[3].filter(s => has(s[0]));
-    if (subs.length > 1) nt.insertAdjacentHTML("afterend", `<div class="g4sub" role="tablist" aria-label="${grp[2]} sections">${subs.map(s => `<button type="button" role="tab" data-nt="${s[0]}" aria-selected="${s[0] === cur || (!subs.some(x => x[0] === cur) && s[0] === "subjects")}">${s[1]}</button>`).join("")}</div>`);
-    app.insertAdjacentHTML("beforeend", `<nav class="g4bar" role="tablist" aria-label="Main sections">${G4.map(g => `<button type="button" role="tab" data-nt="${g[3].find(s => has(s[0]))?.[0] || g[3][0][0]}" aria-selected="${g === grp}"><span aria-hidden="true">${g[1]}</span>${g[2]}</button>`).join("")}</nav>`);
-    if (matchMedia("(min-width:900px)").matches) app.prepend(app.querySelector(".g4bar"));
-    app.classList.toggle("g4in", cur !== last); last = cur;
-  };
   if (CURRENT_USER) render();
 })();
 </script>
