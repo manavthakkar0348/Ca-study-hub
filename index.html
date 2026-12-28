@@ -456,7 +456,7 @@ html #gate .lg-scene{margin-top:24px}
 <body>
 <div class="nav">
   <div class="row" style="gap:10px">
-    <a href="#" id="navt" class="brandlink"><svg class="calogo" width="42" height="42" viewBox="0 0 48 48" role="img" aria-label="CA Connect logo"><rect width="48" height="48" rx="10" fill="#3b3b3b"/><circle cx="18" cy="24" r="9" fill="none" stroke="#c9a24b" stroke-width="4"/><circle cx="30" cy="24" r="9" fill="none" stroke="#ffffff" stroke-width="4" opacity=".95"/></svg><span class="brandtx"><b id="navtx"><span class="gd">CA</span> Connect</b><small>by Manav Thakkar</small></span></a>
+    <a href="#" id="navt" class="brandlink"><svg class="calogo" width="42" height="42" viewBox="0 0 48 48" role="img" aria-label="CA Connect logo"><rect width="48" height="48" rx="10" fill="#3390ec"/><circle cx="18" cy="24" r="9" fill="none" stroke="#ffffff" stroke-width="4"/><circle cx="30" cy="24" r="9" fill="none" stroke="#ffffff" stroke-width="4" opacity=".95"/></svg><span class="brandtx"><b id="navtx"><span class="gd">CA</span> Connect</b><small>by Manav Thakkar</small></span></a>
     <span class="pill" id="rolebadge" hidden></span>
   </div>
   <span class="row">
@@ -5124,7 +5124,7 @@ function showGate(opts) {
   const g = document.createElement("div"); g.id = "gate"; g.className = "axg";
   g.innerHTML = `<div class="lg-page">
     <header class="lg-top"><div class="lg-top-in">
-      <div class="lg-brand"><svg class="calogo" width="40" height="40" viewBox="0 0 48 48" role="img" aria-label="CA Connect logo"><rect width="48" height="48" rx="10" fill="#3b3b3b"/><circle cx="18" cy="24" r="9" fill="none" stroke="#c9a24b" stroke-width="4"/><circle cx="30" cy="24" r="9" fill="none" stroke="#ffffff" stroke-width="4" opacity=".95"/></svg><div class="lg-bn"><b><span class="gd">CA</span> Connect</b><small>by Manav Thakkar</small></div></div>
+      <div class="lg-brand"><svg class="calogo" width="40" height="40" viewBox="0 0 48 48" role="img" aria-label="CA Connect logo"><rect width="48" height="48" rx="10" fill="#3390ec"/><circle cx="18" cy="24" r="9" fill="none" stroke="#ffffff" stroke-width="4"/><circle cx="30" cy="24" r="9" fill="none" stroke="#ffffff" stroke-width="4" opacity=".95"/></svg><div class="lg-bn"><b><span class="gd">CA</span> Connect</b><small>by Manav Thakkar</small></div></div>
       <div class="lg-top-r">Foundation &nbsp;|&nbsp; Intermediate &nbsp;|&nbsp; Final</div>
     </div></header>
     <div class="lg-body">
@@ -6162,13 +6162,13 @@ document.addEventListener("click", e => {
 
   /* ---------- 1. Appearance (only after sign in) ---------- */
   const COL = {
-    light: [["Telegram Blue","#1c74bd","#e3f1fc"],["Teal","#0f766e","#def3f0"],["Green","#166534","#e1f2e6"],["Purple","#6d28d9","#eee6fd"],["Pink","#be185d","#fce4ef"],["Red","#b91c1c","#fde5e5"],["Orange","#c2410c","#ffeadd"],["Brown","#854720","#f3e8dc"],["Indigo","#3730a3","#e7e7fb"],["Slate","#334155","#e6eaf0"]],
-    dark: [["Telegram Violet","#9b8af0","#2b2740"],["Aqua","#5eead4","#123b37"],["Mint","#86efac","#173a26"],["Lavender","#c4b5fd","#2d2650"],["Rose","#f9a8d4","#47203a"],["Coral","#fca5a5","#4a2323"],["Amber","#fcd34d","#453610"],["Peach","#fdba74","#48290f"],["Periwinkle","#a5b4fc","#252b52"],["Silver","#cbd5e1","#2b3442"]]
+    light: [["Telegram","#3390ec","#ebf4fd"]],
+    dark: [["Telegram","#8774e1","#2f2b45"]]
   };
   const lookKey = () => "cac-look:" + CURRENT_USER.email.toLowerCase();
   const look = () => {
     let v = null; try { v = JSON.parse(localStorage.getItem(lookKey())); } catch (e) {}
-    return Object.assign({ mode: "system", light: 0, dark: 0 }, v);
+    return Object.assign({ mode: "system" }, v, { light: 0, dark: 0 });
   };
   const saveLook = v => { try { localStorage.setItem(lookKey(), JSON.stringify(v)); } catch (e) {} };
   const kind = v => v.mode === "dark" ? "dark" : "light";           /* System Default = Light */
@@ -6181,8 +6181,8 @@ document.addEventListener("click", e => {
     const v = look(), k = kind(v), c = COL[k][v[k]] || COL[k][0];
     root.setAttribute("data-desk", k === "dark" ? "midnight" : "light");
     const vars = (k === "dark"
-      ? "--on:#14121f;--bg:#181818;--surface:#212121;--line:#343434;--ink:#ffffff;--muted:#aaaaaa;--good:#5fd596;--goodsoft:#1b3a2b;--bad:#ff9a90;--badsoft:#47201d;--warn:#fbbf24;--warnsoft:#3b2d10;color-scheme:dark;"
-      : "--on:#ffffff;--bg:#f1f3f5;--surface:#ffffff;--line:#e0e3e7;--ink:#111111;--muted:#62696f;--good:#1b6343;--goodsoft:#dcefe1;--bad:#9c241d;--badsoft:#fbe1dc;--warn:#7d4b00;--warnsoft:#fbebb8;color-scheme:light;")
+      ? "--on:#14121f;--bg:#181818;--surface:#212121;--line:#303030;--ink:#ffffff;--muted:#aaaaaa;--good:#5fd596;--goodsoft:#1b3a2b;--bad:#ff9a90;--badsoft:#47201d;--warn:#fbbf24;--warnsoft:#3b2d10;color-scheme:dark;"
+      : "--on:#ffffff;--bg:#f4f4f5;--surface:#ffffff;--line:#e0e3e7;--ink:#111111;--muted:#707579;--good:#1b6343;--goodsoft:#dcefe1;--bad:#9c241d;--badsoft:#fbe1dc;--warn:#7d4b00;--warnsoft:#fbebb8;color-scheme:light;")
       + `--accent:${c[1]};--soft:${c[2]};--h1:${k === "dark" ? "#1a202b" : "#1e293b"}`;
     const h = "html[data-in][data-desk]", bar = k === "dark" ? "#212121" : "#ffffff";
     extra.textContent = `${h}:root,${h} :is(.card,.ph,.t2,a.sc,a.cr,.wb,.hero,.tick,.tp,.lvc,.sc2,.pvbar,.pvpane,.ybtn,#pfm){${vars}}
@@ -6591,7 +6591,7 @@ html[data-in] .nav .btn:empty{display:none !important}
   if (!box) return;
   var m = document.createElement("div");
   m.className = "sidelinks"; m.setAttribute("role", "navigation");
-  m.innerHTML = '<a href="#">🏠 Dashboard</a><a href="#papers">📄 Question papers</a><a href="#doubts">💬 Doubts</a><a href="#profile">🏅 Results and profile</a>';
+  m.innerHTML = '<a href="#">🏠 Dashboard</a><a href="#papers">📄 Question papers</a><a href="#doubts">💬 Doubts</a>';
   box.insertBefore(m, box.firstChild);
   var mark = function () {
     var now = location.hash.replace("#", "");
@@ -6989,11 +6989,6 @@ html[data-in] .nav .btn:empty{display:none !important}
 @media(min-width:1100px){.hx{grid-template-columns:1fr 320px;align-items:start}#app:has(.hx){max-width:1240px}}
 .wk{display:flex;gap:6px;margin:8px 0}.wk i{flex:1;height:26px;border-radius:6px;background:var(--line)}.wk i.on{background:var(--accent)}
 .lg-why{padding-left:0;list-style:none}.lg-why li{margin:10px 0;padding:10px 14px;border-left:4px solid #c9a24b;background:rgba(201,162,75,.12);border-radius:8px}
-.tk{background:var(--accent);color:var(--on,#fff);border-radius:18px;padding:20px;margin:12px 0}
-.tk h2{color:inherit;margin:0 0 14px;font-size:21px}
-.tks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:13px}.tks b{display:block;font-size:24px}
-.tkb{height:10px;border-radius:9px;margin:14px 0;background:rgba(127,127,127,.45);overflow:hidden}.tkb i{display:block;height:100%;background:var(--on,#fff)}
-.tk button{width:100%;border:0;border-radius:12px;padding:13px;font:700 16px system-ui,sans-serif;background:var(--on,#fff);color:var(--accent);cursor:pointer}
 html[data-in] .nt{background:var(--surface);border-radius:99px}html[data-in] .nt button{border-radius:99px}
 html[data-in] .nt button[aria-selected="true"]{color:var(--on)}
 @media(min-width:900px){
@@ -7021,11 +7016,12 @@ html[data-in][data-desk] .nav .sidelinks a:hover,html[data-in][data-desk] .nav>s
       <a class="btn g" href="#goals">Set targets</a></div>${resultCard()}</aside>`;
   }
   function tracker() {
-    const x = stat(SUBJ.flatMap(s => chIds(s[0]))), td = doneOn(today()), p = pct(x.w, x.n), n = streak();
-    return `<section class="tk" aria-label="Study tracker"><h2>${td.c ? "Great going! Keep the streak alive 🎉" : "Tick today’s first lecture 🚀"}</h2>
-      <div class="tks"><div><b>🔥 ${n}</b>day streak</div><div><b>✅ ${td.c}</b>done today</div><div><b>📈 ${p}%</b>syllabus</div></div>
-      <div class="tkb" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p}%"></i></div>
-      <button type="button" data-nt="subjects">Update study tracker</button></section>`;
+    const td = doneOn(today());
+    const rows = SUBJ.map(sb => {
+      const x = stat(chIds(sb[0])), p = pct(x.w, x.n);
+      return `<a class="tkr" href="#${sb[0]}"><span class="tki" aria-hidden="true">${sb[1]}</span><span class="tkx"><b>${esc(sb[3])}</b><small>${x.w} of ${x.n} lectures done</small><span class="tkb"><i style="width:${p}%"></i></span></span><em>${p}%</em></a>`;
+    }).join("");
+    return `<section class="tk" aria-label="Study tracker"><div class="tkh"><h2>${td.c ? td.c + " lecture(s) done today 🎉" : "Update today’s study 🚀"}</h2><span>🔥 ${streak()} day streak. Tap a subject to tick lectures.</span></div>${rows}</section>`;
   }
   function notices() {
     const list = ANNOUNCEMENTS.filter(a => a.level === "all" || a.level === LV);
@@ -7045,7 +7041,7 @@ html[data-in][data-desk] .nav .sidelinks a:hover,html[data-in][data-desk] .nav>s
       else {
         const x = document.createElement("div"), m = document.createElement("div");
         x.className = "hx"; m.append(...app.childNodes); x.append(m);
-        x.insertAdjacentHTML("beforeend", side()); const w = m.querySelector(".wb"), t = tracker(); if (w) w.insertAdjacentHTML("afterend", t); else m.insertAdjacentHTML("afterbegin", t); app.append(x);
+        x.insertAdjacentHTML("beforeend", side()); const w = m.querySelector(".wb"); if (w) w.insertAdjacentHTML("afterend", tracker()); else m.insertAdjacentHTML("afterbegin", tracker()); app.append(x);
       }
     }
     if (HASH === "doubts") app.insertAdjacentHTML("beforeend", notices());
@@ -7070,5 +7066,34 @@ html[data-in][data-desk] .nav .sidelinks a:hover,html[data-in][data-desk] .nav>s
   if (CURRENT_USER) render();
 })();
 </script>
+<style id="telegram-colours">
+html:root,html :is(.card,.ph,.t2,a.sc,a.cr,.wb,.hero,.tick,.tp,.lvc,.sc2,.pvbar,.pvpane,.ybtn,#pfm,#gate,#gate .ax-card){--bg:#f4f4f5!important;--surface:#fff!important;--ink:#000!important;--muted:#707579!important;--line:#dadce0!important;--accent:#3390ec!important;--soft:#ebf4fd!important;--h1:#3390ec!important;--on:#fff;--ax-navy:#3390ec;--ax-navy2:#3390ec;--ax-gold:#3390ec;--ax-gold2:#3390ec;--ax-line:#dadce0}
+html[data-desk="midnight"]:root,html[data-desk="midnight"] :is(.card,.ph,.t2,a.sc,a.cr,.wb,.hero,.tick,.tp,.lvc,.sc2,.pvbar,.pvpane,.ybtn,#pfm){--bg:#181818!important;--surface:#212121!important;--ink:#fff!important;--muted:#aaa!important;--line:#303030!important;--accent:#8774e1!important;--soft:#2f2b45!important;--h1:#8774e1!important;--on:#fff}
+html body{background:var(--bg)!important;color:var(--ink)}
+html :is(.nav,.dtabs,.nt,#gate .lg-top,#gate .lg-foot){background:var(--surface)!important;border-color:var(--line)!important;color:var(--ink)}
+html #gate{background:var(--bg)!important;color:var(--ink)}
+html :is(.gtop,.lside){background:var(--accent)!important;border-color:var(--accent)!important;color:#fff!important}
+html :is(.card,.wb,.hero,.tick,.ph,a.sc,a.cr,#gate .ax-card){border-color:var(--line)!important}
+html :is(.wb-av,#pfbtn,.nt button[aria-selected="true"],.dtab.on){background:var(--accent)!important;color:#fff!important;box-shadow:none!important}
+html .btn:not(.g){background:var(--accent)!important;border-color:var(--accent)!important;color:#fff!important}
+html .btn.g{color:var(--accent)!important;border-color:var(--line)!important}
+html :is(.wb-tags span,.wb-ic,.lg-why li){background:var(--soft)!important;color:var(--accent)!important;border-color:var(--accent)!important}
+html :is(.wb-out,.hero .k,.wb-rh,.lg-eyebrow,.brandtx .gd){color:var(--accent)!important;border-color:var(--accent)}
+html .brandtx,html .brandtx :is(b,small),html #gate :is(.lg-bn b,.lg-h){color:var(--ink)!important}
+html .brandtx .gd{color:var(--accent)!important}
+#lvdesk{display:none!important}
+.wb :is(.wb-av,.wb-pf,.wb-out){display:none!important}
+html[data-in] #usr{position:fixed!important;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:25;margin:0}
+html[data-in] .nav{padding-right:60px}
+@media(min-width:900px){html[data-in] .nav{padding-right:14px}html[data-in] #app{padding-top:60px}}
+.tk{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:12px 0}
+.tkh{background:var(--accent);color:#fff;padding:16px}.tkh h2{color:#fff;margin:0 0 4px;font-size:20px}.tkh span{font-size:14px}
+.tkr{display:flex;gap:12px;align-items:center;padding:11px 14px;border-top:1px solid var(--line);color:var(--ink);text-decoration:none}
+.tkr:hover{background:var(--soft)}
+.tki{width:48px;height:48px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--soft);font-size:22px}
+.tkx{flex:1;min-width:0}.tkx b,.tkx small{display:block}.tkx small{color:var(--muted);font-size:13px}
+.tkb{display:block;height:5px;border-radius:9px;background:var(--line);margin-top:6px;overflow:hidden}.tkb i{display:block;height:100%;background:var(--accent)}
+.tkr em{font-style:normal;font-weight:700;color:var(--accent)}
+</style>
 </body>
 </html>
