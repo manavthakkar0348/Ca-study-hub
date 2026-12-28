@@ -7050,5 +7050,94 @@ html[data-in] .nav .btn:empty{display:none !important}
   if (CURRENT_USER) render();
 })();
 </script>
+<script>
+/* ===== Study Planner tab (add-on; existing code is unchanged) ===== */
+(function () {
+  const BLOCKS = [["spom","SPOM Sets A–D",120],["fr","FR",581],["audit","Audit",280],["afm","AFM",497],["dtl","DT",500],["idtl","IDT",290],["ibs","IBS",100],["rev","Revision + mocks",600]];
+  const DEF = { start: "2027-01-01", end: "2027-11-10", n: 3, sun: 6.5, sn: 1, ssun: 5, after: 8 };
+  const P = () => { const p = S.plan = S.plan || {}; p.cfg = Object.assign({}, DEF, p.cfg); p.log = p.log || {}; p.hol = p.hol || {}; p.rv = p.rv || {}; return p; };
+  const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const add = (s, n) => { const d = new Date(s + "T12:00"); d.setDate(d.getDate() + n); return iso(d); };
+  const fmt = s => new Date(s + "T12:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  const r1 = x => Math.round(x * 10) / 10;
+  function day(s) {
+    const p = P(), c = p.cfg, d = new Date(s + "T12:00"), off = d.getDay() === 0 || p.hol[s], m = d.getMonth();
+    if (s > c.end) return ["After articleship", +c.after];
+    if (m >= 5 && m <= 9) return off ? ["Office season, holiday", +c.ssun] : ["Office season", +c.sn];
+    return off ? ["Sunday / holiday", +c.sun] : ["Normal day", +c.n];
+  }
+  const done = () => { const t = {}; Object.values(P().log).forEach(e => Object.keys(e).forEach(k => t[k] = (t[k] || 0) + e[k])); return t; };
+  /* date on which each block finishes, studying day by day from "from" */
+  function schedule(from, have) {
+    let d = from, i = 0, left = BLOCKS.map(b => Math.max(0, b[2] - (have[b[0]] || 0))), out = [];
+    for (let n = 0; n < 2500 && i < left.length; n++, d = add(d, 1)) {
+      let h = day(d)[1];
+      while (i < left.length && h >= left[i]) { h -= left[i]; out[i] = left[i] ? d : "Done"; i++; }
+      if (i < left.length) left[i] -= h;
+    }
+    return out;
+  }
+  function view() {
+    const p = P(), c = p.cfg, t = today(), have = done(), from = t > c.start ? t : c.start;
+    const base = schedule(c.start, {}), now = schedule(p.log[t] ? add(from, 1) : from, have);
+    let planned = 0; for (let d = c.start; d < t; d = add(d, 1)) planned += day(d)[1];
+    const got = Object.values(have).reduce((a, b) => a + b, 0), diff = r1(got - planned);
+    const cur = BLOCKS.find(b => (have[b[0]] || 0) < b[2]) || BLOCKS[7], [type, hrs] = day(t);
+    const next = [], revs = [];
+    SUBJ.forEach(s => (S.ch[s[0]] || []).forEach(ch => {
+      const L = S.lec[ch.id] || [];
+      if (s[0] === cur[0]) L.forEach((l, j) => { if (!l.d && next.length < 4) next.push([ch, l, j]); });
+      if (L.length && L.every(l => l.d && l.dt)) {
+        const last = L.map(l => l.dt).sort().pop();
+        [7, 30].forEach(n => { const k = ch.id + "-" + n; if (!p.rv[k] && add(last, n) <= t) revs.push([k, ch.name, n]); });
+      }
+    }));
+    const inp = (k, lab, type) => `<label class="row note" style="justify-content:space-between;margin:6px 0">${lab}<input type="${type || "number"}" step="0.5" min="0" data-plc="${k}" value="${esc(c[k])}" style="width:150px"></label>`;
+    return `<div class="card"><h2>🎯 Today's target</h2><p><strong>${hrs} hours of ${esc(cur[1])}</strong><br><span class="note">${type}${t < c.start ? " · plan starts " + fmt(c.start) : ""}</span></p>
+      ${next.map(([ch, l, j]) => `<label class="row" style="padding:6px 0"><input type="checkbox" data-pll="${esc(ch.id)}|${j}"> <span>${esc(ch.name)} · ${esc(l.t)}</span></label>`).join("")}
+      <div class="row"><select id="plS" aria-label="Subject">${BLOCKS.map(b => `<option value="${b[0]}"${b === cur ? " selected" : ""}>${b[1]}</option>`).join("")}</select>
+      <input type="date" id="plD" value="${t}" max="${t}" aria-label="Date"><input type="number" id="plH" min="0" max="16" step="0.5" placeholder="Hours" aria-label="Hours studied" style="width:90px">
+      <button type="button" class="btn" data-pl="log">Save hours</button></div>
+      <p class="note">Logged today: ${r1(Object.values(p.log[t] || {}).reduce((a, b) => a + b, 0))} h. Saving again for the same date and subject replaces the figure.</p>
+      <button type="button" class="btn g" data-pl="hol">${p.hol[t] ? "Remove today's holiday" : "Mark today as holiday"}</button></div>
+    <div class="card"><h2>📈 Progress</h2><p><strong>Finish date now: ${now[7] ? fmt(now[7] === "Done" ? t : now[7]) : "beyond range"}</strong><br><span class="note">${r1(got)} h done · ${diff >= 0 ? diff + " h ahead" : -diff + " h behind"} · missed days move this date automatically</span></p>
+      ${BLOCKS.map((b, i) => `<div style="margin:10px 0"><strong>${b[1]}</strong> <span class="note">${r1(have[b[0]] || 0)} / ${b[2]} h · planned by ${base[i] ? fmt(base[i]) : "–"} · now ${now[i] === "Done" ? "done ✅" : now[i] ? fmt(now[i]) : "–"}</span><div class="bar"><i style="width:${Math.min(100, 100 * (have[b[0]] || 0) / b[2])}%"></i></div></div>`).join("")}</div>
+    <div class="card"><h2>🔁 Revision due</h2>${revs.map(r => `<label class="row" style="padding:6px 0"><input type="checkbox" data-plr="${esc(r[0])}"> <span>${esc(r[1])} (${r[2]}-day)</span></label>`).join("") || '<p class="note">Nothing due. Chapters appear 7 and 30 days after you finish their lectures.</p>'}</div>
+    <div class="card"><h2>🗓️ Day types</h2>${inp("start", "Plan start", "date")}${inp("end", "Articleship ends", "date")}${inp("n", "Normal day (h)")}${inp("sun", "Sunday / holiday (h)")}${inp("sn", "Season weekday, Jun–Oct (h)")}${inp("ssun", "Season Sunday (h)")}${inp("after", "After articleship (h)")}</div>`;
+  }
+  const keep = () => { if (isReadOnlyLv()) return false; touch(); render(); return true; };
+  const base = render;
+  render = function () {
+    base();
+    if (!CURRENT_USER || PORTAL_VIEW !== "student" || LV !== "final") return;
+    const app = $("#app"), nav = app.querySelector(".nt"); if (!nav) return;
+    nav.insertAdjacentHTML("afterbegin", `<button type="button" role="tab" data-nt="planner" aria-selected="${HASH === "planner"}">🗓️ Planner</button>`);
+    if (HASH !== "planner") return;
+    nav.querySelectorAll('[aria-selected="true"]').forEach((b, i) => { if (i) b.setAttribute("aria-selected", "false"); });
+    app.replaceChildren(nav); app.insertAdjacentHTML("beforeend", view());
+  };
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-pl]"); if (!b || isReadOnlyLv()) return;
+    const p = P(), t = today();
+    if (b.dataset.pl === "hol") { if (p.hol[t]) delete p.hol[t]; else p.hol[t] = 1; }
+    else {
+      const d = $("#plD").value, raw = $("#plH").value, h = +raw;
+      if (!d || d > t || raw === "" || !(h >= 0 && h <= 16)) return;
+      (p.log[d] = p.log[d] || {})[$("#plS").value] = h;
+    }
+    keep();
+  });
+  document.addEventListener("change", e => {
+    const el = e.target, a = el.dataset || {};
+    if (isReadOnlyLv()) return;
+    if (a.plc && el.value !== "") P().cfg[a.plc] = el.type === "date" ? el.value : Math.min(16, Math.max(0, +el.value));
+    else if (a.pll) { const [id, j] = a.pll.split("|"), l = S.lec[id][+j]; l.d = 1; l.dt = today(); }
+    else if (a.plr) P().rv[a.plr] = 1;
+    else return;
+    keep();
+  });
+  if (CURRENT_USER) render();
+})();
+</script>
 </body>
 </html>
