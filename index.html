@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<hea<meta name="google-site-verification" content="gjbpIc32HUwcE8WdjPz_UYWNBUkWJ1TJOEqjbPi9rbw" />d>
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CA Connect — Sign in</title>
@@ -424,10 +424,6 @@ table.rv{min-width:0}table.rv td{vertical-align:middle}table.rv th.c,table.rv td
 </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
-<style>
-/* Notebook theme */
-html body{background-color:var(--bg);background-image:repeating-linear-gradient(transparent 0 31px,rgba(90,140,210,.25) 31px 32px)}
-</style>
 </head>
 <body>
 <div class="nav">
@@ -5601,6 +5597,213 @@ document.addEventListener("click", e => {
   }
 })();
 
+</script>
+<script>
+/* ===== CA Connect add-on: study planner, ICAI links, auto logout, session timer ===== */
+(function () {
+  "use strict";
+  const IDLE = 30 * 60000, WARN = 28 * 60000, ACT = "cafp-last-act";
+  const get = () => { try { return +localStorage.getItem(ACT) || 0; } catch (e) { return mem; } };
+  const put = v => { mem = v; try { v ? localStorage.setItem(ACT, v) : localStorage.removeItem(ACT); } catch (e) {} };
+  let mem = 0, since = 0, leaving = false, wrote = 0;
+
+  /* ---------- Auto logout + logged-in timer ---------- */
+  const css = document.createElement("style");
+  css.textContent = `
+  #sesst{font-variant-numeric:tabular-nums}
+  #idlew{position:fixed;left:12px;right:12px;bottom:12px;max-width:440px;margin:auto;z-index:9999}
+  .pl-scroll{overflow-x:auto}.pl-t{width:100%;border-collapse:collapse}
+  .pl-t th,.pl-t td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}`;
+  document.head.appendChild(css);
+
+  const tm = document.createElement("span");
+  tm.className = "chip"; tm.id = "sesst"; tm.hidden = true; tm.title = "Time logged in (restarts on refresh)";
+  const chip = document.getElementById("chip");
+  chip.parentNode.insertBefore(tm, chip);
+
+  async function expire() {
+    if (leaving) return;
+    leaving = true;
+    try { sessionStorage.setItem("cafp-idle-out", "1"); } catch (e) {}
+    put(0);
+    try { await DB.signOut(); } finally { location.reload(); }
+  }
+  function touch() {
+    if (!CURRENT_USER || leaving) return;
+    const now = Date.now(), last = get();
+    if (last && now - last >= IDLE) return void expire();
+    if (now - wrote > 5000 || !last) { put(now); wrote = now; }
+    const w = document.getElementById("idlew"); if (w) { w.remove(); put(now); }
+  }
+  ["pointerdown", "pointermove", "keydown", "scroll", "touchstart", "wheel"].forEach(ev => addEventListener(ev, touch, { passive: true, capture: true }));
+
+  function tick() {
+    if (!CURRENT_USER) { tm.hidden = true; since = 0; return; }
+    const now = Date.now();
+    if (!get()) put(now);
+    if (!since) since = now;
+    const idle = now - get();
+    if (idle >= IDLE) return void expire();
+    const s = Math.floor((now - since) / 1000), p = n => String(n).padStart(2, "0");
+    tm.hidden = false;
+    tm.textContent = "⏱ " + p(Math.floor(s / 3600)) + ":" + p(Math.floor(s / 60) % 60) + ":" + p(s % 60);
+    let w = document.getElementById("idlew");
+    if (idle >= WARN) {
+      if (!w) {
+        w = document.createElement("div"); w.id = "idlew"; w.className = "card"; w.setAttribute("role", "alert");
+        w.innerHTML = `<strong>Still studying?</strong><p class="note"></p><button type="button" class="btn">Stay logged in</button>`;
+        document.body.appendChild(w);
+      }
+      w.querySelector("p").textContent = "You will be logged out in " + Math.ceil((IDLE - idle) / 1000) + " seconds.";
+    } else if (w) w.remove();
+  }
+  setInterval(tick, 1000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
+
+  const gate = showGate;
+  showGate = function (o) {
+    put(0);
+    const r = gate(o);
+    try {
+      if (sessionStorage.getItem("cafp-idle-out")) {
+        sessionStorage.removeItem("cafp-idle-out");
+        setTimeout(() => alert("You were logged out after 30 minutes without activity."), 100);
+      }
+    } catch (e) {}
+    return r;
+  };
+
+  /* ---------- Study planner ---------- */
+  // weekday / free-day study hours; busy = July to October in articleship
+  const SIT = {
+    final: {
+      art: { n: "In articleship (office 10 to 7)", wd: 3.5, fd: 8, bwd: 1, bfd: 7 },
+      full: { n: "Articleship over or on leave (full-time study)", wd: 10, fd: 10 }
+    },
+    inter: {
+      full: { n: "Full-time study", wd: 8, fd: 9 },
+      college: { n: "With college or a job", wd: 4, fd: 8 }
+    },
+    found: {
+      school: { n: "With school (Class 12)", wd: 3, fd: 6 },
+      college: { n: "With college", wd: 4, fd: 7 },
+      full: { n: "Full-time study", wd: 7, fd: 8 }
+    }
+  };
+  const DAY = {
+    art: [["Off season", "6:00–8:30 am new chapters. 9:00–10:00 pm practice questions."], ["Busy season (July to October)", "1 hour before office for revision only. Nothing planned after late nights, so you can sleep."], ["Free day", "Long sessions for the toughest paper, plus one timed test."]],
+    full: [["Morning", "New or weakest subject."], ["Afternoon", "Practical questions."], ["Evening", "Theory revision and recall."]],
+    part: [["Early morning", "New chapters while fresh."], ["Evening", "Practice and revise the same day’s topic."], ["Free day", "Long practice session and one test."]]
+  };
+  const cfg = () => {
+    const all = SIT[LV], p = (S.plan = S.plan || {});
+    const key = all[p.sit] ? p.sit : Object.keys(all)[0];
+    return { key, h: Object.assign({}, all[key], (p.h || {})[key]) };
+  };
+
+  function vPlanner() {
+    const { key, h } = cfg(), art = key === "art";
+    const start = new Date(today() + "T00:00:00"), exam = new Date(S.exam + "T00:00:00");
+    const days = Math.max(0, Math.round((exam - start) / 864e5));
+    const last = Math.min(45, Math.round(days * 0.25)), rev = Math.round((days - last) * 0.3), first = days - last - rev;
+    const months = [];
+    let firstHrs = 0;
+    for (let i = 0; i < days; i++) {
+      const d = new Date(start); d.setDate(d.getDate() + i);
+      const busy = art && d.getMonth() >= 6 && d.getMonth() <= 9, free = d.getDay() === 0;
+      const hrs = +(busy ? (free ? h.bfd : h.bwd) : (free ? h.fd : h.wd)) || 0;
+      const name = d.toLocaleDateString("en-IN", { month: "short", year: "numeric" });
+      let m = months[months.length - 1];
+      if (!m || m.name !== name) months.push(m = { name, hrs: 0, first: 0, busy, phases: new Set(), ch: [] });
+      m.hrs += hrs;
+      m.phases.add(i < first ? "First reading" : i < first + rev ? "First revision" : "Final revision and mocks");
+      if (i < first) { m.first += hrs; firstHrs += hrs; }
+    }
+    // pending chapters, taking one from each paper in turn
+    const lists = SUBJ.map(s => (S.ch[s[0]] || []).filter(c => { const t = stat([c.id]); return !(t.n && t.w === t.n); }).map(c => ({ s: s[3], c: c.name })));
+    const queue = [];
+    for (let i = 0; lists.some(l => i < l.length); i++) lists.forEach(l => { if (l[i]) queue.push(l[i]); });
+    let done = 0, cum = 0;
+    months.forEach(m => { cum += m.first; const upto = firstHrs ? Math.round(queue.length * cum / firstHrs) : 0; m.ch = queue.slice(done, upto); done = upto; });
+    const all = stat(SUBJ.flatMap(s => chIds(s[0]))), pend = Math.round((all.tm - all.wm) / 60);
+
+    const inp = (k, label) => `<label class="note">${label} <input type="number" min="0" max="16" step="0.5" style="width:80px" data-pl="${k}" value="${esc(h[k])}"></label>`;
+    let out = `<a class="btn g back" href="#">← Back to dashboard</a>
+    <div class="card"><h2>🗓️ My study plan</h2>
+      <p class="note">${esc(LVN())}${S.att ? " · " + esc(S.att) : ""} · ${days} days to your exam. Change level or attempt with the 🎯 button at the top.</p>
+      <label class="note">My situation <select data-pl="sit">${Object.entries(SIT[LV]).map(([k, v]) => `<option value="${k}"${k === key ? " selected" : ""}>${esc(v.n)}</option>`).join("")}</select></label>
+      <div class="row" style="margin-top:10px">${inp("wd", "Hours on a working day")}${inp("fd", "Hours on Sunday")}${art ? inp("bwd", "Busy season working day") + inp("bfd", "Busy season Sunday") : ""}</div>
+    </div>`;
+    if (!days) return out + `<div class="card">Your exam date has passed or is today. Choose your next attempt with the 🎯 button.</div>`;
+    out += `<div class="card"><h2>Your day</h2>${DAY[art ? "art" : key === "full" ? "full" : "part"].map(x => `<p><strong>${x[0]}:</strong> ${x[1]}</p>`).join("")}</div>`;
+    if (pend > firstHrs) out += `<div class="card"><strong>⚠️ Time is short.</strong> About ${pend} lecture hours are pending but the first reading has ${Math.round(firstHrs)} hours. Add hours, watch at a faster speed or pick priority chapters in ABC Analysis.</div>`;
+    out += `<div class="card"><h2>Month by month</h2><div class="pl-scroll"><table class="pl-t"><tr><th>Month</th><th>Hours</th><th>Focus</th></tr>${months.map(m => `<tr><td>${m.name}${m.busy ? "<br><span class=\"note\">Busy season</span>" : ""}</td><td>${Math.round(m.hrs)}</td><td>${[...m.phases].join(", ")}${m.ch.length ? `<details><summary>${m.ch.length} chapters</summary>${m.ch.map(x => `<div class="note">${esc(x.s)}: ${esc(x.c)}</div>`).join("")}</details>` : ""}</td></tr>`).join("")}</table></div></div>`;
+    return out;
+  }
+
+  document.addEventListener("change", e => {
+    const el = e.target.closest("[data-pl]"); if (!el) return;
+    const p = (S.plan = S.plan || {}), k = el.dataset.pl;
+    if (k === "sit") p.sit = el.value;
+    else { const key = cfg().key; p.h = p.h || {}; p.h[key] = p.h[key] || {}; p.h[key][k] = Math.min(16, Math.max(0, +el.value || 0)); }
+    save(); render();
+  });
+
+  /* ---------- ICAI lectures and modules ---------- */
+  const MOD = {
+    found: "https://boslive.icai.org/education_content_study_material_new_scheme.php?c=foundation",
+    inter: "https://boslive.icai.org/education_content_study_material_new_scheme.php?c=intermediate",
+    final: "https://boslive.icai.org/education_content_study_material_new_scheme.php?c=final"
+  };
+  // Optional: paste an exact link for a paper, e.g. fr: { module: "https://...", lecture: "https://..." }
+  const EXACT = {};
+  const a = (url, t) => `<a class="btn g sm" target="_blank" rel="noopener" href="${esc(url)}">${t} ↗</a>`;
+  function vStudy() {
+    return `<a class="btn g back" href="#">← Back to dashboard</a>
+    <div class="card"><h2>🎓 ICAI lectures and modules</h2><p class="note">${esc(LVN())}. For live and recorded classes, sign in to the BoS portal with your registration number and date of birth.</p>${a("https://boslive.icai.org/", "Open BoS portal")}</div>` +
+      SUBJ.map(s => {
+        const x = EXACT[s[0]] || {};
+        const q = encodeURIComponent(LVN() + " " + s[3]);
+        return `<div class="card"><h3>${esc(s[2])}: ${esc(s[3])}</h3><div class="row">${a(x.module || MOD[LV], "ICAI module")}${a(x.lecture || "https://www.youtube.com/c/IcaiOrgtube/search?query=" + q, "ICAI lectures")}</div></div>`;
+      }).join("");
+  }
+
+  /* ---------- Mark a whole subject as completed ---------- */
+  function doneCard() {
+    const ro = isReadOnlyLv();
+    return `<div class="card"><h2>✅ Already finished a subject?</h2><p class="note">Tick it to mark every lecture in that subject as completed. Untick to undo.</p>${SUBJ.map(s => `<label style="display:flex;gap:10px;align-items:center;padding:8px 0"><input type="checkbox" data-subdone="${s[0]}"${S.alld && S.alld[s[0]] ? " checked" : ""}${ro ? " disabled" : ""}> <span>${esc(s[2])}: ${esc(s[3])}</span></label>`).join("")}</div>`;
+  }
+  document.addEventListener("change", e => {
+    const el = e.target.closest("[data-subdone]"); if (!el || isReadOnlyLv()) return;
+    const sid = el.dataset.subdone, name = SUBJ.find(x => x[0] === sid)[3];
+    if (!confirm(el.checked ? "Mark all of " + name + " as completed?" : "Undo completion of " + name + "? Lectures you ticked yourself will stay ticked.")) { el.checked = !el.checked; return; }
+    S.alld = S.alld || {}; S.allu = S.allu || {};
+    const ids = (S.ch[sid] || []).map(c => c.id);
+    if (el.checked) {
+      // remember what this box ticks, so unticking restores the old progress
+      const marked = [];
+      ids.forEach(id => (S.lec[id] || []).forEach((l, i) => { if (!l.d) { l.d = 1; marked.push([id, i]); } }));
+      S.allu[sid] = marked; S.alld[sid] = 1;
+    } else {
+      (S.allu[sid] || []).forEach(([id, i]) => { const l = (S.lec[id] || [])[i]; if (l) l.d = 0; });
+      delete S.allu[sid]; delete S.alld[sid];
+    }
+    save(); render();
+  });
+
+  const base = render;
+  render = function () {
+    base();
+    if (!CURRENT_USER || PORTAL_VIEW !== "student") return;
+    const r = HASH, app = document.getElementById("app");
+    if (r === "planner") app.innerHTML = vPlanner();
+    else if (r === "icaistudy") app.innerHTML = vStudy();
+    else {
+      const wb = app.querySelector(".wb");
+      if (wb) wb.insertAdjacentHTML("afterend", `<div class="card"><div class="row"><a class="btn" href="#planner">🗓️ My study plan</a><a class="btn g" href="#icaistudy">🎓 ICAI lectures and modules</a></div></div>` + doneCard());
+    }
+  };
+})();
 </script>
 </body>
 </html>
