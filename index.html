@@ -6031,6 +6031,28 @@ document.addEventListener("click", e => {
     return baseSave(init, allow);
   };
 
+  /* ---------- Earlier levels: the attempt is set only by uploading that level's result ---------- */
+  const needsResult = lv => student() && isOpen(lv) && isReadOnlyLv(lv) && !cleared(lv);
+  const addBtn = lv => `<button type="button" class="btn sm" data-res="open" data-l="${lv}">⬆ Upload ${esc(LVL[lv].n)} result</button>`;
+  const earlierLvl = lvlRender;
+  lvlRender = function () {
+    earlierLvl();
+    if (!LVT) return;
+    ORDER.filter(needsResult).forEach(k => {
+      const tile = document.querySelector(`#lvl [data-l="${k}"]`);
+      if (tile) tile.insertAdjacentHTML("afterend", addBtn(k));
+    });
+    const sel = $("#lvatt"); if (!sel) return;
+    if (student() && isReadOnlyLv(LVT.lv)) {
+      sel.disabled = true;
+      sel.closest("label").querySelector("strong").textContent = "2 · Attempt you passed (" + LVL[LVT.lv].n + ")";
+      $("#lvnote").textContent = cleared(LVT.lv) ? "This level is view-only. The attempt comes from your result and can't be changed." : "Upload your result to set this attempt.";
+    }
+  };
+  /* refresh the open screen once a result is saved */
+  const baseProf = saveProf;
+  saveProf = function () { baseProf(); setTimeout(() => { if (LVT) lvlRender(); render(); }, 0); };
+
   /* ---------- 3. Revision opens only after the chapter's lectures are finished ---------- */
   const chapDone = id => { const x = stat([id]); return x.n > 0 && x.w === x.n; };
   const baseCh = vCh;
@@ -6133,7 +6155,8 @@ document.addEventListener("click", e => {
         const marks = papersOf(lv, "all", r.att).filter(p => r.marks[p[0]] !== undefined).map(p => `${esc(LVL[lv].pshort[p[0]] || p[2])}: ${r.marks[p[0]]}`).join(", ");
         return row(r.passed.length ? "✅" : "📄", LVL[lv].n + ", " + r.att, (r.passed.length ? "Passed " + r.passed.map(unitName).join(" and ") : "Not passed") + `<small>${marks}</small>`);
       })).join("");
-      h += sec("Results", res || row("📄", "No result yet", "Add it from the Tools tab."));
+      const add = ORDER.filter(lv => isOpen(lv) && !cleared(lv) && (lv !== "final" || LV === "final")).map(lv => row("⬆️", "Confirm your attempt", addBtn(lv))).join("");
+      h += sec("Results", (res || row("📄", "No result yet", "Upload your marksheet below.")) + add);
     }
     h += sec("Settings",
       row("🎨", "Theme", `${v.mode === "system" ? "System default" : v.mode === "dark" ? "Dark" : "Light"}, ${COL[kind(v)][v[kind(v)]][0]} <button type="button" class="btn g sm" id="pftheme">Change</button>`) +
