@@ -5965,6 +5965,13 @@ document.addEventListener("click", e => {
     if (msg) msg.textContent += " Attempt " + att + " was read from the marksheet and is locked.";
   };
 
+  /* Level tiles of earlier levels also show the marksheet attempt */
+  const baseSaved = readSavedLevel;
+  readSavedLevel = function (lv) {
+    const sv = baseSaved(lv), a = lockedAtt(lv);
+    return a ? Object.assign({}, sv, { att: a }) : sv;
+  };
+
   const baseLvl = lvlRender;
   lvlRender = function () {
     const a = LVT && lockedAtt(LVT.lv);
@@ -5972,6 +5979,56 @@ document.addEventListener("click", e => {
     baseLvl();
     const s = $("#lvatt");
     if (a && s) { s.disabled = true; s.insertAdjacentHTML("afterend", '<span class="note">🔒 Taken from your marksheet.</span>'); }
+  };
+
+  /* ---------- CA Final attempt from the articleship start date ----------
+     2 years of training, which must end 6 months before the 1st of the exam month (May or November). */
+  const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const validDate = v => /^20\d\d-\d\d-\d\d$/.test(v || "");
+  const trainEnd = v => { const d = new Date(v + "T00:00:00"); d.setFullYear(d.getFullYear() + 2); d.setDate(d.getDate() - 1); return d; };
+  function finalAttempts(v) {
+    const end = trainEnd(v), out = [];
+    for (let y = end.getFullYear(); out.length < 8; y++)
+      for (const [name, month] of [["May", 4], ["Nov", 10]])
+        if (end < new Date(y, month - 6, 1) && out.length < 8) out.push(name + " " + y);
+    return out;
+  }
+  const savedArt = () => { const sv = LV === "final" ? S : baseSaved("final"); return (sv && sv.art) || ""; };
+
+  const lockLvl = lvlRender;
+  lvlRender = function () {
+    const show = LVT && LVT.lv === "final" && !lockedAtt("final");
+    if (show) {
+      if (LVT.art === undefined) LVT.art = savedArt();
+      if (validDate(LVT.art)) {
+        const list = finalAttempts(LVT.art);
+        if (!list.includes(LVT.att)) { LVT.att = list[0]; LVT.exam = attDefDate("final", LVT.att); }
+      }
+    }
+    lockLvl();
+    const sel = $("#lvatt"); if (!show || !sel) return;
+    let note = "Enter your articleship start date to calculate your attempt.";
+    if (validDate(LVT.art)) {
+      const list = finalAttempts(LVT.art);
+      sel.innerHTML = list.map((a, i) => `<option value="${a}" ${a === LVT.att ? "selected" : ""}>${a}${i ? "" : " (calculated)"}</option>`).join("");
+      note = "Training ends " + shortDate(iso(trainEnd(LVT.art))) + " " + trainEnd(LVT.art).getFullYear() + ". First eligible attempt: " + list[0] + ". You can change to a later one.";
+    }
+    sel.closest("label").insertAdjacentHTML("beforebegin", `<label class="lvf"><strong>Articleship start date</strong><input type="date" id="lvart" value="${esc(LVT.art)}"><span class="note">${esc(note)}</span></label>`);
+  };
+  document.addEventListener("change", e => {
+    if (e.target.id !== "lvart" || !LVT || !validDate(e.target.value)) return;
+    LVT.art = e.target.value; LVT.att = ""; lvlRender();
+  });
+
+  /* keep the date with the CA Final progress when the Level screen is saved */
+  let pendingArt = null;
+  document.addEventListener("click", e => {
+    if (e.target.closest('[data-lv="go"]') && LVT && LVT.lv === "final" && validDate(LVT.art)) pendingArt = LVT.art;
+  }, true);
+  const baseSave = save;
+  save = function (init, allow) {
+    if (pendingArt && LV === "final") { S.art = pendingArt; pendingArt = null; }
+    return baseSave(init, allow);
   };
 
   /* ---------- 3. Revision opens only after the chapter's lectures are finished ---------- */
@@ -6013,35 +6070,102 @@ document.addEventListener("click", e => {
     return baseFac(sid, part) + `<div class="card"><h2>🎬 ${esc(name)} revision lectures</h2>${links || `<p class="note">${cur === SELF ? "No faculty listed for this subject yet." : "Select a faculty above, or Self Study to see all of them."}</p>`}</div>`;
   };
 
-  /* ---------- 5. Profile menu ---------- */
-  function profileHtml() {
-    const u = CURRENT_USER, mail = u.email || "";
-    const res = ORDER.flatMap(lv => records(lv).filter(r => r.passed && r.passed.length).map(r => `<dd>${esc(LVL[lv].n)}, ${r.passed.map(unitName).join(" and ")}: ${esc(r.att)}</dd>`)).join("");
-    const rows = [["Name", u.name || mail], ["Username", u.username || mail.split("@")[0]], ["Email", mail]];
-    if (student()) rows.push(["Level", LVN()], ["Attempt", (S.att || "Not selected") + (lockedAtt(LV) ? " 🔒" : "")]);
-    return `<dl>${rows.map(r => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join("")}${res ? `<dt>Passed (from marksheet)</dt>${res}` : ""}</dl><button type="button" class="btn" id="pfout">Sign out</button>`;
+  /* ---------- 5. Profile page ---------- */
+  const pcss = document.createElement("style");
+  pcss.textContent = `
+  #pfbtn{overflow:hidden;padding:0}#pfbtn img,.pf-av img{width:100%;height:100%;object-fit:cover;display:block}
+  .pf{max-width:620px;margin:0 auto}
+  .pf-top{text-align:center;padding:8px 0 16px}
+  .pf-av{width:132px;height:132px;border-radius:50%;overflow:hidden;margin:0 auto 10px;display:grid;place-items:center;background:var(--accent);color:var(--bg);font:700 42px system-ui}
+  .pf-top h1{margin:8px 0 0;font-size:24px;overflow-wrap:anywhere}
+  .pf h2{font-size:14px;margin:18px 4px 6px;color:var(--muted)}
+  .pf .card{padding:0 16px;margin:0}
+  .pf-row{display:flex;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+  .pf-row:first-child{border-top:0}
+  .pf-ic{width:28px;text-align:center;font-size:19px;flex:none}
+  .pf-tx{flex:1;min-width:0;overflow-wrap:anywhere}
+  .pf-tx small{display:block;color:var(--muted);font-size:12px}
+  .pf-tx input[type=text]{width:100%}
+  .pf-out{width:100%;justify-content:center;margin:20px 0;background:var(--badsoft);color:var(--bad)}`;
+  document.head.appendChild(pcss);
+
+  const meKey = k => "cac-" + k + ":" + CURRENT_USER.email.toLowerCase();
+  const mine = k => { try { return localStorage.getItem(meKey(k)) || ""; } catch (e) { return ""; } };
+  const keep = (k, v) => { try { v ? localStorage.setItem(meKey(k), v) : localStorage.removeItem(meKey(k)); return true; } catch (e) { return false; } };
+  const initials = () => (CURRENT_USER.name || CURRENT_USER.email || "?").split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase();
+  const avatar = () => { const src = mine("photo"); return src.startsWith("data:image/") ? `<img src="${esc(src)}" alt="Profile photo">` : esc(initials()); };
+  const row = (ic, label, value) => `<div class="pf-row"><span class="pf-ic" aria-hidden="true">${ic}</span><div class="pf-tx"><small>${esc(label)}</small>${value}</div></div>`;
+  const sec = (title, rows) => `<h2>${title}</h2><div class="card">${rows}</div>`;
+
+  function profilePage() {
+    const u = CURRENT_USER, mail = u.email || "", v = look();
+    const role = u.role === "admin" ? "Administrator" : u.role === "teacher" ? "Faculty" : "Student";
+    let h = `<div class="pf"><a class="btn g back" href="#">← Back</a>
+      <div class="pf-top"><div class="pf-av">${avatar()}</div>
+        <label class="btn g sm">📷 Change photo<input type="file" id="pfphoto" accept="image/*" hidden></label>
+        ${mine("photo") ? ' <button type="button" class="btn g sm" id="pfnophoto">Remove</button>' : ""}
+        <h1>${esc(u.name || mail)}</h1><p class="note" id="pfmsg" role="status"></p></div>`;
+    h += sec("Personal details",
+      row("👤", "Name", esc(u.name || mail)) + row("🔖", "Username", esc(u.username || mail.split("@")[0])) + row("✉️", "Email", esc(mail)) +
+      row("ℹ️", "About", `<input type="text" id="pfabout" maxlength="140" placeholder="Write something about yourself" value="${esc(mine("about"))}">`) +
+      row("🛡️", "Account type", role) + (u.batch ? row("👥", "Batch", esc(u.batch)) : ""));
+    if (student()) {
+      const t = stat(SUBJ.flatMap(x => chIds(x[0])));
+      h += sec("Exam",
+        row("🎓", "Level", esc(LVN())) + row("🗓️", "Attempt", esc(S.att || "Not selected") + (lockedAtt(LV) ? " 🔒 from marksheet" : "")) +
+        (LV === "final" && S.art ? row("💼", "Articleship started", esc(S.art)) : "") +
+        row("📅", "Exam date", esc(S.exam || "Not set")) + row("⏳", "Days left", S.exam ? daysTo() : "Not set"));
+      h += sec("Study progress",
+        row("🎬", "Lectures watched", t.w + " of " + t.n + " (" + pct(t.w, t.n) + "%)") + row("⏱️", "Time watched", hm(t.wm) + " of " + hm(t.tm)) + row("🔥", "Study streak", streak() + " day(s)"));
+      const res = ORDER.flatMap(lv => records(lv).map(r => {
+        const marks = papersOf(lv, "all", r.att).filter(p => r.marks[p[0]] !== undefined).map(p => `${esc(LVL[lv].pshort[p[0]] || p[2])}: ${r.marks[p[0]]}`).join(", ");
+        return row(r.passed.length ? "✅" : "📄", LVL[lv].n + ", " + r.att, (r.passed.length ? "Passed " + r.passed.map(unitName).join(" and ") : "Not passed") + `<small>${marks}</small>`);
+      })).join("");
+      h += sec("Results", res || row("📄", "No result yet", "Add it from the Tools tab."));
+    }
+    h += sec("Settings",
+      row("🎨", "Theme", `${v.mode === "system" ? "System default" : v.mode === "dark" ? "Dark" : "Light"}, ${COL[kind(v)][v[kind(v)]][0]} <button type="button" class="btn g sm" id="pftheme">Change</button>`) +
+      row("☁️", "Data", DB.isCloud() ? "Cloud sync" : "Saved on this device"));
+    return h + `<button type="button" class="btn pf-out" id="pfout">Sign out</button></div>`;
   }
+
   function mountProfile() {
     const box = $("#usr"); if (!CURRENT_USER || !box) return;
     if (!$("#pfbtn")) {
-      const u = CURRENT_USER;
-      const ini = (u.name || u.email || "?").split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase();
-      box.innerHTML = `<button type="button" id="pfbtn" aria-label="Profile" aria-haspopup="true">${esc(ini)}</button><div id="pfm" hidden></div>`;
+      box.innerHTML = `<button type="button" id="pfbtn" aria-label="My profile">${avatar()}</button>`;
       box.parentElement.appendChild(box);   /* right-hand corner */
-    } else if (!$("#pfm").hidden) $("#pfm").innerHTML = profileHtml();
+    }
     box.hidden = false;
   }
+  const refreshPhoto = () => { $("#pfbtn").innerHTML = avatar(); render(); };
+
+  document.addEventListener("change", e => {
+    if (!CURRENT_USER) return;
+    if (e.target.id === "pfabout") { keep("about", e.target.value.trim()); return; }
+    if (e.target.id !== "pfphoto" || !e.target.files[0]) return;
+    const url = URL.createObjectURL(e.target.files[0]), img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas"), side = Math.min(img.width, img.height);
+      c.width = c.height = 256;
+      c.getContext("2d").drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 256, 256);
+      URL.revokeObjectURL(url);
+      if (keep("photo", c.toDataURL("image/jpeg", .85))) refreshPhoto(); else $("#pfmsg").textContent = "The photo could not be saved in this browser.";
+    };
+    img.onerror = () => { $("#pfmsg").textContent = "That file is not an image this browser can open."; };
+    img.src = url;
+  });
 
   document.addEventListener("click", async e => {
-    const t = e.target, menu = $("#pfm"), v = CURRENT_USER && look();
-    if (t.closest("#pfbtn")) { menu.hidden = !menu.hidden; if (!menu.hidden) menu.innerHTML = profileHtml(); return; }
+    const t = e.target, v = CURRENT_USER && look();
+    if (t.closest("#pfbtn")) { go("profile"); return; }
     if (t.closest("#pfout")) { if (confirm("Sign out of CA Connect?")) { await DB.signOut(); location.reload(); } return; }
-    if (menu && !t.closest("#pfm")) menu.hidden = true;
+    if (t.closest("#pftheme")) { const p = $("#tp"); p.innerHTML = themePanel(); p.hidden = false; return; }
+    if (t.closest("#pfnophoto")) { keep("photo", ""); refreshPhoto(); return; }
     if (!v) return;
     const m = t.closest("[data-cam]"), c = t.closest("[data-cac]");
     if (t.closest("[data-caclose]")) { $("#tp").hidden = true; saveLook(v); return; }
     if (m) v.mode = m.dataset.cam; else if (c) v[kind(v)] = +c.dataset.cac; else return;
-    saveLook(v); applyTheme(); $("#tp").innerHTML = themePanel();
+    saveLook(v); applyTheme(); $("#tp").innerHTML = themePanel(); if (HASH === "profile") render();
   });
 
   /* ---------- Hook into the existing screens ---------- */
@@ -6060,6 +6184,7 @@ document.addEventListener("click", e => {
   const baseRender = render;
   render = function () {
     baseRender.apply(this, arguments);
+    if (HASH === "profile" && CURRENT_USER) { $("#app").innerHTML = profilePage(); return; }
     /* Subject Revision tab: opens with the first finished chapter and lists only finished ones */
     const r = route();
     if (r[0] !== "sub" || !REVSUB.includes(r[1][0])) return;
