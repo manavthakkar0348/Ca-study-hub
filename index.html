@@ -6162,8 +6162,8 @@ document.addEventListener("click", e => {
 
   /* ---------- 1. Appearance (only after sign in) ---------- */
   const COL = {
-    light: [["Olive","#56652B","#ECEBD3"],["Teal","#0f766e","#def3f0"],["Green","#166534","#e1f2e6"],["Purple","#6d28d9","#eee6fd"],["Pink","#be185d","#fce4ef"],["Red","#b91c1c","#fde5e5"],["Orange","#c2410c","#ffeadd"],["Brown","#854720","#f3e8dc"],["Indigo","#3730a3","#e7e7fb"],["Slate","#334155","#e6eaf0"]],
-    dark: [["Sky","#7cc4ff","#17324a"],["Aqua","#5eead4","#123b37"],["Mint","#86efac","#173a26"],["Lavender","#c4b5fd","#2d2650"],["Rose","#f9a8d4","#47203a"],["Coral","#fca5a5","#4a2323"],["Amber","#fcd34d","#453610"],["Peach","#fdba74","#48290f"],["Periwinkle","#a5b4fc","#252b52"],["Silver","#cbd5e1","#2b3442"]]
+    light: [["Telegram blue","#2481cc","#e3f0fa"],["Teal","#0f766e","#def3f0"],["Green","#166534","#e1f2e6"],["Purple","#6d28d9","#eee6fd"],["Pink","#be185d","#fce4ef"],["Red","#b91c1c","#fde5e5"],["Orange","#c2410c","#ffeadd"],["Brown","#854720","#f3e8dc"],["Indigo","#3730a3","#e7e7fb"],["Slate","#334155","#e6eaf0"]],
+    dark: [["Telegram violet","#8774e1","#2f2a45"],["Aqua","#5eead4","#123b37"],["Mint","#86efac","#173a26"],["Lavender","#c4b5fd","#2d2650"],["Rose","#f9a8d4","#47203a"],["Coral","#fca5a5","#4a2323"],["Amber","#fcd34d","#453610"],["Peach","#fdba74","#48290f"],["Periwinkle","#a5b4fc","#252b52"],["Silver","#cbd5e1","#2b3442"]]
   };
   const lookKey = () => "cac-look:" + CURRENT_USER.email.toLowerCase();
   const look = () => {
@@ -7183,6 +7183,129 @@ html[data-in] .nav .btn:empty{display:none !important}
     if (matchMedia("(min-width:900px)").matches) app.prepend(app.querySelector(".g4bar"));
     app.classList.toggle("g4in", cur !== last); last = cur;
   };
+  if (CURRENT_USER) render();
+})();
+</script>
+<style>
+*{-webkit-tap-highlight-color:transparent}
+/* left menu replaces the top and bottom tab bars */
+html[data-in] #app .g4bar,html[data-in] #app .g4sub,html[data-in] #app .nt{display:none!important}
+#lnav{position:fixed;left:0;top:0;bottom:0;width:200px;z-index:25;overflow-y:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 8px 20px;background:var(--surface);border-right:1px solid var(--line);transition:transform .2s}
+#lnav h3{margin:14px 10px 4px;font-size:12px;color:var(--muted)}
+#lnav button{display:block;width:100%;min-height:42px;text-align:left;padding:8px 12px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:600 14px system-ui,sans-serif;cursor:pointer}
+@media(hover:hover){#lnav button:not([aria-selected=true]):hover{background:var(--soft)}}
+#lnav button[aria-selected=true]{background:var(--accent);color:var(--bg)}
+#lnav button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#lmenu{display:none}
+@media(min-width:900px){body.hasnav{padding-left:200px!important}html[data-in] body.hasnav{padding-bottom:0}}
+@media(max-width:899px){html[data-in] body{padding-bottom:0}#lnav{transform:translateX(-105%)}body.navopen #lnav{transform:none;box-shadow:0 0 0 100vmax rgba(0,0,0,.45)}body.hasnav #lmenu{display:block}}
+/* goal panel replaces the books, calculator and cap picture */
+#lvart,#lvdesk{display:none!important}
+#goalp{margin:16px auto;max-width:520px;padding:16px;border-radius:16px;background:var(--surface);border:1px solid var(--line);color:var(--ink)}
+#goalp h2{margin:0 0 6px;font-size:17px}#goalp p{margin:8px 0}
+body.lvside #goalp{position:fixed;right:10px;top:90px;width:236px;margin:0;max-height:calc(100vh - 110px);overflow:auto;box-sizing:border-box}
+@media(max-width:1399px){body.lvside .hx{grid-template-columns:1fr}}
+.q{border-left:4px solid var(--accent);padding:8px 12px;background:var(--soft);border-radius:8px}
+.mh{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:12px 0}
+.mh div{background:var(--soft);border-radius:14px;padding:12px}.mh b{display:block;font-size:26px;color:var(--accent)}
+.mhw{display:flex;gap:6px;align-items:flex-end;height:110px}.mhw span{flex:1;text-align:center;font-size:11px}.mhw i{display:block;border-radius:6px 6px 0 0;background:var(--accent);min-height:4px}
+#why{max-width:440px;width:calc(100% - 28px);border:0;border-radius:18px;padding:20px;background:var(--surface);color:var(--ink)}
+#why textarea{width:100%;min-height:90px;box-sizing:border-box}
+</style>
+<script>
+/* ===== Add-on: left menu, goal panel, My hours extras, Why CA, text colour ===== */
+(function () {
+  "use strict";
+  const Q = ["Discipline is doing it on the days you do not feel like it.", "One chapter today is one less fear in the exam hall.", "Your signature with CA before your name is built in quiet hours like this.", "Consistency beats intensity. Show up again today.", "A hard attempt is not a lost one. Learn, adjust, return.", "Revise before you forget, not after.", "The people who cheer your result will not have seen this effort. Do it anyway."];
+  let qi = new Date().getDate() % Q.length;
+  const student = () => !!CURRENT_USER && PORTAL_VIEW === "student" && CURRENT_USER.role === "student";
+  const G4 = [["Today", [["home", "☀️ Overview"], ["planner", "🗓️ Planner"]]], ["Study", [["subjects", "📚 Subjects"], ["spom", "🧩 SPOM"], ["abc", "🧭 ABC"]]], ["Practice", [["papers", "✍️ Papers"]]], ["Me", [["myhrs", "⏱️ My hours"], ["profile", "👤 Profile"], ["icai", "🏛️ ICAI"], ["doubts", "💬 Doubts"]]]];
+  const nav = document.createElement("nav"); nav.id = "lnav"; nav.setAttribute("aria-label", "Main sections");
+  const menu = document.createElement("button"); menu.id = "lmenu"; menu.type = "button"; menu.className = "btn g"; menu.textContent = "☰"; menu.setAttribute("aria-label", "Open menu");
+  const goal = document.createElement("aside"); goal.id = "goalp";
+  document.querySelector(".nav").prepend(menu);
+  function clear() { nav.remove(); goal.remove(); document.body.classList.remove("hasnav", "navopen"); }
+  function drawGoal() {
+    const g = G();
+    goal.innerHTML = `<h2>🎯 My goal</h2><p><strong>CA ${esc(LVN())}</strong>${S.att ? "<br>" + esc(S.att) + " attempt, " + daysTo() + " days left" : ""}</p><p><strong>Why CA</strong><br>${esc(g.why || "Write your reason. It will carry you on hard days.")}</p><p class="q">${Q[qi]}</p><p>🔥 ${streak()} day streak</p><a class="btn g" href="#goals">Set targets</a>`;
+  }
+  const base = render;
+  render = function () {
+    base();
+    const app = $("#app");
+    if (!CURRENT_USER || PORTAL_VIEW !== "student" || !app.querySelector(".nt")) return clear();
+    const h = HASH === "goals" ? "home" : HASH === "backup" ? "profile" : HASH, cur = h || DASH_TAB;
+    const has = k => app.querySelector(`.nt [data-nt="${k}"]`) || k === "spom" && LV === "final";
+    nav.innerHTML = G4.map(g => `<h3>${g[0]}</h3>` + g[1].filter(s => has(s[0])).map(s => `<button type="button" data-nt="${s[0]}" aria-selected="${s[0] === cur}">${s[1]}</button>`).join("")).join("");
+    if (!nav.parentNode) document.body.appendChild(nav);
+    document.body.classList.add("hasnav");
+    drawGoal();
+    if (!goal.parentNode) app.after(goal);
+    askWhy();
+  };
+  /* capture phase: close the drawer before the page redraws */
+  document.addEventListener("click", e => {
+    if (e.target.closest("#lmenu")) document.body.classList.toggle("navopen");
+    else if (e.target.closest("#lnav [data-nt]") || !e.target.closest("#lnav")) document.body.classList.remove("navopen");
+    const t = e.target.closest(".tab,.t2,.dtab,[data-nt],[data-dtab]");
+    if (t && e.detail) setTimeout(() => t.blur(), 0);
+    if (e.target.closest("[data-newq]")) { qi = (qi + 1) % Q.length; render(); }
+  }, true);
+  setInterval(() => { if (!CURRENT_USER && nav.parentNode) clear(); }, 500);
+
+  /* My hours extras */
+  const hours = vMyHours;
+  vMyHours = function () {
+    const per = +((S.myh || {}).hrs) || 0, left = Math.max(0, daysTo()), all = stat(SUBJ.flatMap(s => chIds(s[0])));
+    const week = [6, 5, 4, 3, 2, 1, 0].map(n => { const d = addDays(today(), -n); return { d, m: doneOn(d).m }; });
+    const sum = week.reduce((a, x) => a + x.m, 0), max = Math.max(60, ...week.map(x => x.m)), days = week.filter(x => x.m).length;
+    const badge = streak() >= 30 ? "🏆 Iron discipline" : streak() >= 7 ? "🥇 Week warrior" : streak() >= 3 ? "🔥 On a roll" : "🌱 Fresh start";
+    const tile = (v, l) => `<div><b>${v}</b>${l}</div>`;
+    return hours() + `<div class="card"><h2>📊 My progress</h2><p><strong>${badge}</strong></p><div class="mh">${tile(streak(), "day streak")}${tile(days + "/7", "days with lectures")}${tile((sum / 60).toFixed(1), "lecture hours this week")}${tile(Math.round(per * left), "study hours left at your pace")}${tile(all.tm ? Math.round(100 * all.wm / all.tm) + "%" : "0%", "lecture time completed")}${tile(left, "days to the exam")}</div>
+      <h3>Last 7 days</h3><div class="mhw">${week.map(x => `<span>${(x.m / 60).toFixed(1)}h<i style="height:${Math.round(70 * x.m / max)}px"></i>${new Date(x.d + "T12:00").toLocaleDateString("en-IN", { weekday: "short" })}</span>`).join("")}</div></div>
+      <div class="card"><h2>💪 Today's push</h2><p class="q">${Q[qi]}</p><button type="button" class="btn g" data-newq>Show another</button><p>✅ Phone away for the first study block<br>✅ Revise yesterday's topic for 20 minutes<br>✅ Solve at least one question without looking<br>✅ Sleep on time. A tired mind forgets.</p></div>`;
+  };
+
+  /* Why CA: asked once, as the last step of the profile */
+  function askWhy() {
+    if (!student() || isReadOnlyLv() || G().why || $("#why")) return;
+    const d = document.createElement("dialog"); d.id = "why";
+    d.innerHTML = `<h2>🏁 Why CA?</h2><p>One last step to complete your profile. Answer honestly, for yourself.</p><p class="q">A CA is trusted with what others cannot judge for themselves. That trust is earned through discipline: a fixed study time, honest revision and getting up again after a bad day. Your reason is what keeps you doing it. Start strong and stay with it till the result.</p><textarea aria-label="Why CA?" placeholder="I want to be a CA because…"></textarea><p role="status" id="whymsg"></p><button type="button" class="btn">Save my reason and begin</button>`;
+    d.addEventListener("cancel", e => e.preventDefault());
+    d.querySelector("button").addEventListener("click", () => {
+      const v = d.querySelector("textarea").value.trim();
+      if (v.length < 10) { d.querySelector("#whymsg").textContent = "Write at least one full sentence."; return; }
+      G().why = v; xsave(); d.close(); d.remove(); render();
+    });
+    document.body.appendChild(d); d.showModal();
+  }
+
+  /* Telegram Web style colours, with text colours matched to light or dark */
+  const TXT = { light: [["Black", "#000000"], ["Navy", "#14365c"], ["Brown", "#4a2f1b"], ["Forest", "#1b4332"], ["Plum", "#4a1d55"]], midnight: [["White", "#ffffff"], ["Ice", "#cfe6ff"], ["Cream", "#f5e9c9"], ["Mint", "#c9f2dc"], ["Rose", "#ffd9ea"]] };
+  const sty = document.createElement("style"); document.head.appendChild(sty);
+  const pick = () => { try { return JSON.parse(localStorage.getItem("cac-text")) || {}; } catch (e) { return {}; } };
+  function paint() {
+    const p = pick(), h = "html[data-in][data-desk]";
+    sty.textContent = Object.keys(TXT).map(k => {
+      const d = k === "midnight", s = `${h}[data-desk="${k}"]`, ink = (TXT[k][p[k] || 0] || TXT[k][0])[1];
+      return `${s}:root,${s} :is(.card,.ph,.t2,a.sc,a.cr,.wb,.hero,.tick,.tp,.lvc,.sc2,.pvbar,.pvpane,.ybtn,#pfm,#lnav,#goalp,#why){--bg:${d ? "#181818" : "#f4f4f5"};--surface:${d ? "#212121" : "#ffffff"};--line:${d ? "#303030" : "#dadce0"};--muted:${d ? "#aaaaaa" : "#63676b"};--ink:${ink}}
+      ${s} body{background:var(--bg);color:var(--ink)}${s} .nav{background:${d ? "#212121" : "#ffffff"}}`;
+    }).join("");
+  }
+  const panel = themePanel;
+  themePanel = function () {
+    const html = panel(); if (!html) return html;
+    const k = document.documentElement.getAttribute("data-desk") === "midnight" ? "midnight" : "light", p = pick();
+    return html + `<p><strong>Text colour</strong></p><div class="sw">${TXT[k].map((c, i) => `<button type="button" class="swb" data-txt="${i}" data-k="${k}" title="${c[0]}" aria-label="${c[0]} text" aria-pressed="${(p[k] || 0) === i}" style="background:${c[1]}"></button>`).join("")}</div>`;
+  };
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-txt]"); if (!b) return;
+    e.stopPropagation();
+    const p = pick(); p[b.dataset.k] = +b.dataset.txt;
+    try { localStorage.setItem("cac-text", JSON.stringify(p)); } catch (er) {}
+    paint(); $("#tp").innerHTML = themePanel();
+  }, true);
+  paint();
   if (CURRENT_USER) render();
 })();
 </script>
