@@ -6850,24 +6850,38 @@ html[data-in] .nav .btn:empty{display:none !important}
 
   const row = (label, val) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)"><span>${label}</span><strong style="text-align:right">${val}</strong></div>`;
   const alertP = s => `<p role="alert"><strong>⚠️ ${s}</strong></p>`;
-  const box = (title, body, open) => `<details${open ? " open" : ""} style="border-top:2px solid var(--line);padding:10px 0"><summary><strong>${title}</strong></summary>${body}</details>`;
+  const OPEN = new Set(["🎯 Today's target"]);
+  const box = (title, body) => `<details class="pl" data-box="${title}"${OPEN.has(title) ? " open" : ""}><summary><strong>${title}</strong></summary>${body}</details>`;
+  document.addEventListener("toggle", e => { const k = e.target.dataset && e.target.dataset.box; if (k) OPEN[e.target.open ? "add" : "delete"](k); }, true);
+  const mine = sid => { const p = D()[sid]; return p && p.own ? p : null; }; // only dates the student typed
 
-  function subject(sid, name, fresh) {
-    const t = subStat(sid), left = t.tm - t.wm, plan = D()[sid], now = today(), sp = vals().sp;
-    let h = `<h3>${name}</h3>` + row("Total lecture time", hm(t.tm)) + row("Completed", hm(t.wm)) + row("Hours needed (remaining)", hm(left));
-    if (!t.tm) return h + `<p class="note">No lecture durations are listed.</p>`;
-    if (!left) return h + `<p role="status"><strong>✓ All listed lectures finished</strong></p>`;
-    if (sp > 1) h += row(`Watching time at ${sp}×`, hm(left / sp));
-    const newDue = fresh.due, due = plan ? plan.due : newDue;
-    h += row("Start on", nice(plan ? plan.start : fresh.start)) + row("Finish by", nice(due));
-    if (plan) {
-      h += `<p class="note">Set on ${nice(plan.from)}</p>`;
-      const behind = Math.min(plan.mins, avail(plan.start, now)) - (plan.mins - left);
-      if (now > plan.due) h += alertP(`Overdue. Starting today, you can finish by ${nice(newDue)}.`);
-      else if (behind > 0) h += alertP(`Behind by ${hm(behind)}. At your daily hours you would finish on ${nice(newDue)}.`);
+  function subject(sid, name) {
+    const t = subStat(sid), left = t.tm - t.wm, p = mine(sid), now = today(), sp = vals().sp;
+    let h = row("Total lecture time", hm(t.tm)) + row("Completed", hm(t.wm)) + row("Hours needed (remaining)", hm(left));
+    if (sp > 1 && left) h += row(`Watching time at ${sp}×`, hm(left / sp));
+    h += `<div class="dates"><label>I will start on<input type="date" data-start="${sid}" value="${p ? p.start : ""}"${off()}></label><label>I will finish by<input type="date" data-due="${sid}" value="${p ? p.due : ""}"${off()}></label><button type="button" class="btn" data-ddb="${sid}"${off()}>Save my dates</button></div>`;
+    if (!t.tm) h += `<p class="note">No lecture durations are listed.</p>`;
+    else if (!left) h += `<p role="status"><strong>✓ All listed lectures finished</strong></p>`;
+    else if (p && now > p.due) h += alertP("Your finish date has passed. Choose a new one when you are ready.");
+    else if (p) {
+      const days = gap(p.start > now ? p.start : now, p.due) + 1;
+      h += `<p class="cheer">To keep your date, watch about <strong>${hm(left / sp / days)}</strong> a day for ${days} days.</p>`;
+      if (S.exam && p.due >= S.exam) h += alertP("This date is not before your exam.");
     }
-    if (S.exam && due >= S.exam) h += alertP(`This is not before your exam (${nice(S.exam)}). Add daily hours.`);
-    return h;
+    return box(`📘 ${name}`, h + tests(sid));
+  }
+
+  /* tests: ready list only where the faculty's data is available, otherwise the student adds them */
+  const AK = "CA Aakash Kandoi";
+  function tests(sid) {
+    const fac = curFac(sid) || "My faculty", key = sid + "|" + fac, saved = (S.tdate || {})[key] || {};
+    const ready = LV === "final" && sid === "fr" && fac === AK ? TESTS.map(([n, last, topics]) => ({ id: "a" + n, n: "Test " + n, t: `${topics} (after lecture ${last})` })) : [];
+    const own = (S.tests || {})[key] || [];
+    const line = (x, del) => { const v = saved[x.id] || {}; return `<div class="trow"><span><strong>${esc(x.n)}</strong><br><span class="note">${esc(x.t)}</span></span><input type="date" aria-label="${esc(x.n)} date" data-tdate="${x.id}" value="${v.d || ""}"${off()}><label><input type="checkbox" data-tdone="${x.id}"${v.done ? " checked" : ""}${off()}> Done</label>${del ? `<button type="button" class="btn g" data-tdel="${x.id}" aria-label="Delete ${esc(x.n)}"${off()}>✕</button>` : ""}</div>`; };
+    return `<details class="pl" data-box="tests-${sid}"${OPEN.has("tests-" + sid) ? " open" : ""}><summary><strong>📝 Tests: ${esc(fac)}</strong></summary><div data-tkey="${esc(key)}">
+      ${ready.map(x => line(x)).join("")}${own.map(x => line(x, 1)).join("")}
+      ${ready.length ? "" : `<p class="note">Add the tests of your faculty here.</p>`}
+      <div class="dates"><label>Test name<input type="text" data-tn${off()}></label><label>Portion<input type="text" data-tt${off()}></label><button type="button" class="btn g" data-tadd${off()}>Add test</button></div></div></details>`;
   }
 
   function todayBox(items) {
@@ -6888,22 +6902,14 @@ html[data-in] .nav .btn:empty{display:none !important}
       w.ch.set(i.ch, Math.floor(gap(today(), last.end) / 7) === n ? "✓ finish" : "continue");
     }));
     return box("🗓️ Weekly plan", weeks.map((w, n) => row(
-      `Week ${n + 1} · from ${nice(plus(today(), n * 7))}<br><span class="note">${[...w.ch].map(([c, s]) => `${esc(c)} (${s})`).join("<br>")}</span>`, hm(w.m))).join("") || `<p class="note">Nothing pending.</p>`);
+      `Week ${n + 1}<br><span class="note">${[...w.ch].map(([c, s]) => `${esc(c)} (${s})`).join("<br>")}</span>`, hm(w.m))).join("") || `<p class="note">Nothing pending.</p>`);
   }
 
-  function testBox(items) {
-    if (!subStat("fr").tm) return "";
-    return box("📝 FR test dates", TESTS.map(([n, last, topics]) => {
-      const mine = items.filter(i => i.sid === "fr" && i.key <= last + 1e-6);
-      return row(`Test ${n}<br><span class="note">${topics}</span>`, mine.length ? nice(plus(mine[mine.length - 1].end, 1)) : "Ready now");
-    }).join("") + `<p class="note">Each date is the day after you finish that block at your current pace.</p>`);
-  }
-
-  function revisionBox(items) {
-    if (!S.exam) return box("📚 Revision buffer", `<p class="note">Add your exam date to see this.</p>`);
-    const end = items.length ? items[items.length - 1].end : today(), days = gap(end, S.exam) - 1;
-    return box("📚 Revision buffer", row("Lectures finish", nice(end)) + row("Exam", nice(S.exam)) +
-      (days > 0 ? row("Days left for revision", days) : alertP(`No revision days. Lectures run ${1 - days} day(s) into or past the exam date.`)), true);
+  function revisionBox() {
+    const end = SIDS.map(x => (mine(x[0]) || {}).due || "").sort().pop();
+    if (!S.exam || !end) return box("📚 Revision buffer", `<p class="note">Add your exam date and your finish dates to see this.</p>`);
+    const days = gap(end, S.exam) - 1;
+    return box("📚 Revision buffer", row("Lectures finish (your date)", nice(end)) + row("Exam", nice(S.exam)) + (days > 0 ? row("Days left for revision", days) : alertP("Your finish date leaves no revision days.")));
   }
 
   function subjectBars() {
@@ -6921,14 +6927,14 @@ html[data-in] .nav .btn:empty{display:none !important}
   }
 
   function chartBox() {
-    const plans = SIDS.map(s => [s[0], D()[s[0]]]).filter(p => p[1]);
-    if (!plans.length) return box("📈 Progress: planned vs actual", `<p class="note">Set your due dates to start the chart.</p>` + subjectBars(), true);
-    const from = plans[0][1].from, end = plans.reduce((a, p) => p[1].due > a ? p[1].due : a, from);
+    const plans = SIDS.map(s => [s[0], mine(s[0])]).filter(p => p[1]);
+    if (!plans.length) return box("📈 Progress: planned vs actual", `<p class="note">Set your due dates to start the chart.</p>` + subjectBars());
+    const from = plans.reduce((a, p) => p[1].from < a ? p[1].from : a, plans[0][1].from), end = plans.reduce((a, p) => p[1].due > a ? p[1].due : a, from);
     const done = () => plans.reduce((a, [sid]) => a + subStat(sid).wm, 0);
     const base = plans.reduce((a, [sid, p]) => a + subStat(sid).tm - p.mins, 0), total = plans.reduce((a, [sid]) => a + subStat(sid).tm, 0);
     const hist = (D().hist = D().hist || {}), now = today(), actual = done();
     if (!isReadOnlyLv() && hist[now] !== actual) { hist[now] = actual; save(); }
-    const planned = d => base + Math.min(total - base, avail(from, d));
+    const planned = d => base + plans.reduce((a, [sid, p]) => a + p.mins * Math.max(0, Math.min(1, gap(p.start, d) / Math.max(1, gap(p.start, p.due)))), 0);
     const last = now > end ? now : end, span = Math.max(1, gap(from, last));
     const x = d => 44 + 266 * gap(from, d) / span, y = m => 140 - 130 * m / total;
     const pts = [];
@@ -6942,35 +6948,50 @@ html[data-in] .nav .btn:empty{display:none !important}
       <polyline points="${pts.map(d => x(d) + "," + y(planned(d))).join(" ")}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 4"/>
       <polyline points="${act.map(d => x(d) + "," + y(hist[d])).join(" ")}" fill="none" stroke="var(--accent)" stroke-width="3"/>
       ${act.map(d => `<circle cx="${x(d)}" cy="${y(hist[d])}" r="3" fill="var(--accent)"/>`).join("")}</svg>
-      <p class="note">Dashed line: planned. Solid line and dots: actual, recorded on days you open this tab.</p>` + row("Planned by today", hm(planned(now))) + row("Actually completed", hm(actual)), true);
+      <p class="note">Dashed line: planned. Solid line and dots: actual, recorded on days you open this tab.</p>` + row("Planned by today", hm(planned(now))) + row("Actually completed", hm(actual)));
   }
 
   function card() {
-    if (SIDS.some(s => D()[s[0]] && !D()[s[0]].start)) rechain(); // plans saved by an earlier version
-    const v = vals(), set = SIDS.some(s => D()[s[0]]), items = schedule();
+    const v = vals(), items = schedule();
     const inp = (k, label, val) => `<label class="note">${label}<br><input type="number" min="0.5" max="16" step="0.5" style="width:90px" data-dd="${k}" value="${val}"${off()}></label>`;
-    let h = `<div class="card"><h2>📅 My subject due dates</h2><div class="row">${inp("wd", "Regular day hours", v.wd)}${inp("hd", "Sunday / holiday hours", v.hd)}
+    let h = `<div class="card"><h2>📅 My study plan</h2><p class="note">You choose the dates. Open a subject to see its numbers.</p><div class="row">${inp("wd", "Regular day hours", v.wd)}${inp("hd", "Sunday / holiday hours", v.hd)}
       <label class="note">Playback speed<br><select data-dd="sp"${off()}>${[1, 1.25, 1.5, 2].map(s => `<option value="${s}"${s === v.sp ? " selected" : ""}>${s}×</option>`).join("")}</select></label></div>
       <label class="note" style="display:block;margin:8px 0">Other holiday dates (YYYY-MM-DD, separated by commas)<br><input type="text" data-dd="hol" value="${esc(v.hol)}" style="width:100%"${off()}></label>`;
-    const fresh = chain(today(), leftOf);
-    SIDS.forEach(([sid, name]) => { h += subject(sid, name, fresh[sid]); });
-    h += `<p><button type="button" class="btn" data-ddb="set"${off()}>${set ? "Recalculate from today" : "Set my due dates"}</button></p>`;
-    return h + todayBox(items) + testBox(items) + weekBox(items) + revisionBox(items) + chartBox() + `</div>`;
+    SIDS.forEach(([sid, name]) => { h += subject(sid, name); });
+    return h + todayBox(items) + weekBox(items) + revisionBox() + chartBox() + `</div>`;
   }
 
+  const redraw = () => { save(); render(); };
   document.addEventListener("click", e => {
-    if (!e.target.closest('[data-ddb="set"]') || isReadOnlyLv()) return;
-    if (SIDS.some(s => D()[s[0]]) && !confirm("Set new due dates from today? The progress chart restarts.")) return;
-    SIDS.forEach(([sid]) => { D()[sid] = { from: today(), mins: leftOf(sid) }; });
-    rechain();
-    D().hist = {}; save(); render();
+    const b = e.target.closest("[data-ddb],[data-tadd],[data-tdel]"); if (!b || isReadOnlyLv()) return;
+    if (b.dataset.ddb) {
+      const sid = b.dataset.ddb, a = $(`[data-start="${sid}"]`).value, z = $(`[data-due="${sid}"]`).value;
+      if (!a || !z || z < a) return alert("Choose a start date and a finish date after it.");
+      D()[sid] = { own: 1, from: today(), start: a, due: z, mins: leftOf(sid) }; D().hist = {};
+      return redraw();
+    }
+    const wrap = b.closest("[data-tkey]"), key = wrap.dataset.tkey, all = (S.tests = S.tests || {}), list = (all[key] = all[key] || []);
+    if (b.dataset.tdel) { if (!confirm("Delete this test?")) return; all[key] = list.filter(x => x.id !== b.dataset.tdel); return redraw(); }
+    const n = wrap.querySelector("[data-tn]").value.trim(), t = wrap.querySelector("[data-tt]").value.trim();
+    if (!n) return alert("Enter the test name.");
+    list.push({ id: "m" + Date.now(), n, t }); redraw();
   });
   document.addEventListener("change", e => {
-    const el = e.target, k = el.dataset && el.dataset.dd; if (!k || isReadOnlyLv()) return;
+    const el = e.target, d = el.dataset || {}; if (isReadOnlyLv()) return;
+    const id = d.tdate || d.tdone;
+    if (id) {
+      const key = el.closest("[data-tkey]").dataset.tkey, all = (S.tdate = S.tdate || {}), v = ((all[key] = all[key] || {})[id] = all[key][id] || {});
+      if (d.tdate) v.d = el.value; else v.done = el.checked;
+      return save();
+    }
+    const k = d.dd; if (!k) return;
     D()[k] = k === "hol" ? el.value : k === "sp" ? +el.value || 1 : Math.min(16, Math.max(.5, +el.value || 3));
-    rechain();
-    save(); render();
+    redraw();
   });
+
+  /* tests under every subject page; FR and AFM of CA Final also keep them in the study plan */
+  const subPage = vSub;
+  vSub = function (s) { return subPage(s) + `<div class="card">${tests(s[0])}</div>`; };
 
   const base = render;
   render = function () {
@@ -7227,7 +7248,7 @@ body.lvside #goalp{position:fixed;right:10px;top:90px;width:236px;margin:0;max-h
   function clear() { nav.remove(); goal.remove(); document.body.classList.remove("hasnav", "navopen"); }
   function drawGoal() {
     const g = G();
-    goal.innerHTML = `<h2>🎯 My goal</h2><p><strong>CA ${esc(LVN())}</strong>${S.att ? "<br>" + esc(S.att) + " attempt, " + daysTo() + " days left" : ""}</p><p><strong>Why CA</strong><br>${esc(g.why || "Write your reason. It will carry you on hard days.")}</p><p class="q">${Q[qi]}</p><p>🔥 ${streak()} day streak</p><a class="btn g" href="#goals">Set targets</a>`;
+    goal.innerHTML = `<h2>🎯 My goal</h2><p><strong>${esc(LVN())}</strong>${S.att ? "<br>" + esc(S.att) + " attempt, " + daysTo() + " days left" : ""}</p><p><strong>Why CA</strong><br>${esc(g.why || "Write your reason. It will carry you on hard days.")}</p><p class="q">${Q[qi]}</p><p>🔥 ${streak()} day streak</p><a class="btn g" href="#goals">Set targets</a>`;
   }
   const base = render;
   render = function () {
@@ -7306,6 +7327,32 @@ body.lvside #goalp{position:fixed;right:10px;top:90px;width:236px;margin:0;max-h
     paint(); $("#tp").innerHTML = themePanel();
   }, true);
   paint();
+  if (CURRENT_USER) render();
+})();
+</script>
+<style>
+html[data-in] #app .card{box-shadow:0 2px 14px rgba(0,0,0,.08);border-radius:18px}
+.pl{margin:10px 0;border:1px solid var(--line);border-radius:14px;padding:0 14px;background:var(--surface)}
+.pl>summary{cursor:pointer;padding:14px 0}.pl[open]{padding-bottom:12px;border-color:var(--accent)}
+.dates{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:12px 0;padding:12px;border-radius:12px;background:var(--soft)}
+.dates label{flex:1 1 130px;font-size:12px;font-weight:600}.dates input{display:block;width:100%;box-sizing:border-box;margin-top:4px;min-height:40px}
+.trow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.trow>span{flex:1 1 180px}
+.cheer{padding:10px 12px;border-left:4px solid var(--accent);background:var(--soft);border-radius:8px}
+.daily{margin:0 0 14px;padding:20px;border-radius:20px;color:#fff;background:linear-gradient(135deg,#1b6ca8,#5b4bc4)}
+.daily h2{margin:0 0 6px;color:#fff}.daily p{margin:6px 0}.daily button{border:0;border-radius:22px;min-height:44px;padding:8px 18px;font-weight:700;background:#fff;color:#1b4f8a;cursor:pointer}
+.daily i{display:inline-block;width:22px;height:22px;margin-right:5px;border-radius:50%;background:rgba(255,255,255,.25)}.daily i.on{background:#ffd54a}
+</style>
+<script>
+/* ===== Add-on: daily upload banner on Overview and My hours ===== */
+(function () {
+  const base = render;
+  render = function () {
+    base();
+    if (!CURRENT_USER || PORTAL_VIEW !== "student" || HASH || !["home", "myhrs"].includes(DASH_TAB)) return;
+    const app = $("#app"), at = app.querySelector(".dpane") || app.querySelector(".hx>div"); if (!at) return;
+    const t = doneOn(today()), dots = [6, 5, 4, 3, 2, 1, 0].map(n => `<i class="${doneOn(addDays(today(), -n)).c ? "on" : ""}"></i>`).join("");
+    at.insertAdjacentHTML("afterbegin", `<div class="daily"><h2>${t.c ? "🌟 Well done today!" : "🚀 Today is waiting for you"}</h2><p>${t.c ? `You logged ${t.c} lecture(s), ${hm(t.m)}. Come back tomorrow to keep the chain.` : "Log even one lecture. Small daily entries become a cleared attempt."}</p><p aria-label="Last 7 days">${dots}</p><p>🔥 ${streak()} day streak</p><button type="button" data-nt="subjects">${t.c ? "Add more" : "Log today's study"}</button></div>`);
+  };
   if (CURRENT_USER) render();
 })();
 </script>
